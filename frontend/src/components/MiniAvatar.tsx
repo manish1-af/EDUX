@@ -7,7 +7,7 @@ interface MiniAvatarProps {
 }
 
 export function MiniAvatar({ user, className = "" }: MiniAvatarProps) {
-  const baseClasses = "rounded-full flex items-center justify-center text-white font-semibold shadow-lg overflow-hidden bg-gradient-to-br from-teal-600 via-cyan-600 to-blue-500";
+  const baseClasses = "shrink-0 rounded-full flex items-center justify-center text-white font-semibold shadow-lg overflow-hidden bg-gradient-to-br from-indigo-600 via-blue-600 to-teal-500";
   
   return (
     <div className={`${baseClasses} ${className}`}>

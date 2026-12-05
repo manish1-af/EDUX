@@ -19,6 +19,8 @@ import uploadRoutes from "./routes/uploadRoutes.js";
 import subjectRoutes from "./routes/subjectRoutes.js";
 import facultyReviewRoutes from "./routes/facultyReviewRoutes.js";
 import notificationRoutes from "./routes/notificationRoutes.js";
+import schoolRoutes from "./routes/schoolRoutes.js";
+import { resolveTenant } from "./middleware/tenant.js";
 
 const app = express();
 
@@ -31,8 +33,10 @@ app.use(
     })
 );
 app.use(express.json({ limit: "5mb" }));
+app.use(resolveTenant);
 
 // ── Routes ─────────────────────────────────────────────
+app.use("/api/schools", schoolRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/profile", profileRoutes);
 app.use("/api/landing", landingRoutes);

@@ -3,6 +3,7 @@ import type { AdminTab, AdminSection } from './components/AdminDashboard';
 import type { FacultyTab, FacultySection } from './components/FacultyDashboard';
 import { Notification } from './components/NotificationCenter';
 import { me, logout as logoutRequest, StudentDetails } from './api/auth';
+import { fetchCurrentSchool, DEFAULT_SCHOOL_BRANDING, type SchoolBranding } from './api/schools';
 import {
   fetchLandingData,
   updateLandingData as apiUpdateLanding,
@@ -86,6 +87,8 @@ export interface User {
   name: string;
   email?: string | null;
   role: 'student' | 'faculty' | 'admin';
+  schoolId?: string | null;
+  schoolSlug?: string | null;
   enrolledCourses?: string[];
   studentDetails?: StudentDetails | null;
 }
@@ -196,48 +199,45 @@ export type Tab = StudentTab | AdminTab | FacultyTab | 'add-student';
 export type AdminLandingSection = AdminSection | FacultySection;
 
 
-function AuthLoadingShell({ isMobile }: { isMobile: boolean }) {
+function AuthLoadingShell({ isMobile, schoolBranding = DEFAULT_SCHOOL_BRANDING }: { isMobile: boolean; schoolBranding?: SchoolBranding }) {
+  const brandName = schoolBranding?.name || 'EduTech';
   return (
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="dark-mask-surface min-h-screen flex items-center justify-center bg-gradient-to-br from-teal-50 via-cyan-50 to-blue-50 relative overflow-hidden"
+      style={{ background: 'var(--app-bg)' }}
+      className="min-h-screen flex items-center justify-center relative overflow-hidden px-4"
     >
-      <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-teal-200/20 rounded-full blur-[120px] animate-pulse"></div>
-      <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-blue-200/20 rounded-full blur-[120px] animate-pulse" style={{ animationDelay: '1s' }}></div>
-
-      <div className="text-center relative z-10" style={isMobile ? { marginTop: '-15vh' } : {}}>
+      <div className="clay-card-tinted p-8 sm:p-10 text-center relative z-10 max-w-sm w-full" style={isMobile ? { marginTop: '-8vh' } : {}}>
         <motion.div
-          initial={{ scale: 0.8, opacity: 0 }}
+          initial={{ scale: 0.85, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
-          transition={{ duration: 0.5, ease: "easeOut" }}
-          className="mb-8 relative"
+          transition={{ duration: 0.45, ease: "easeOut" }}
+          className="mb-6 relative mx-auto w-20 h-20 flex items-center justify-center clay-pill"
         >
-          <div className="w-24 h-24 border-4 border-teal-100 border-t-teal-600 rounded-full animate-spin mx-auto"></div>
-          <div className="absolute inset-0 flex items-center justify-center">
-            <img src={logo} alt="UJAAS Logo" className="w-12 h-12 object-contain animate-pulse" />
-          </div>
+          <img src={schoolBranding?.logoUrl || logo} alt={`${brandName} Logo`} className="w-11 h-11 object-contain animate-pulse" />
         </motion.div>
 
         <motion.div
-          initial={{ y: 20, opacity: 0 }}
+          initial={{ y: 12, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
-          transition={{ delay: 0.2, duration: 0.5 }}
+          transition={{ delay: 0.15, duration: 0.45 }}
         >
-          <h2 className="text-3xl font-bold bg-gradient-to-r from-teal-600 via-blue-600 to-cyan-600 bg-clip-text text-transparent mb-2">
-            UJAAS <span style={{ whiteSpace: 'nowrap' }}>Career Institute</span>
+          <h2 className="text-2xl sm:text-3xl font-extrabold brand-gradient-text mb-1.5">
+            {brandName}
           </h2>
-          <p className="text-gray-500 font-medium">Empowering Your Success</p>
+          <p className="text-sm opacity-75 font-medium">Loading School Campus Portal...</p>
         </motion.div>
 
-        <div className="mt-8 w-64 h-1.5 bg-gray-100 rounded-full mx-auto overflow-hidden">
+        <div className="mt-6 w-full h-2 bg-slate-200/70 rounded-full mx-auto overflow-hidden">
           <motion.div
             initial={{ x: "-100%" }}
             animate={{ x: "100%" }}
-            transition={{ repeat: Infinity, duration: 2, ease: "linear" }}
-            className="w-full h-full bg-gradient-to-r from-teal-400 to-blue-500"
-          ></motion.div>
+            transition={{ repeat: Infinity, duration: 1.6, ease: "linear" }}
+            className="w-1/2 h-full rounded-full"
+            style={{ background: 'var(--state-accent-bg)' }}
+          />
         </div>
       </div>
     </motion.div>
@@ -276,8 +276,28 @@ function App() {
   });
 
   const [user, setUser] = useState<User | null>(null);
+  const [schoolBranding, setSchoolBranding] = useState<SchoolBranding>(DEFAULT_SCHOOL_BRANDING);
   const [reviewModalTrigger, setReviewModalTrigger] = useState(0);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    fetchCurrentSchool()
+      .then((school) => {
+        if (active && school) {
+          setSchoolBranding(school);
+          if (school.name) {
+            document.title = `${school.name} | Smart School Portal`;
+          }
+        }
+      })
+      .catch(() => {
+        // Fallback branding stays active
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const [activeTab, setActiveTab] = useState<Tab>('home');
   const [studentSubTab, setStudentSubTab] = useState<string | undefined>(undefined);
@@ -1397,26 +1417,27 @@ function App() {
     }
     if (route.view === 'login') {
       return (
-        <Suspense fallback={<AuthLoadingShell isMobile={isMobile} />}>
-          <Login onLogin={handleLogin} />
+        <Suspense fallback={<AuthLoadingShell isMobile={isMobile} schoolBranding={schoolBranding} />}>
+          <Login onLogin={handleLogin} schoolBranding={schoolBranding} />
         </Suspense>
       );
     }
     if (route.view === 'get-started') {
       return (
-        <Suspense fallback={<AuthLoadingShell isMobile={isMobile} />}>
+        <Suspense fallback={<AuthLoadingShell isMobile={isMobile} schoolBranding={schoolBranding} />}>
           <GetStarted
             onGetStarted={handleGetStarted}
             isNewUser={false}
             userName=""
             landingData={landingData}
+            schoolBranding={schoolBranding}
             isLandingLoading={isLandingDataLoading}
             onSubmitQuery={handleAddQuery}
           />
         </Suspense>
       );
     }
-    return <AuthLoadingShell isMobile={isMobile} />;
+    return <AuthLoadingShell isMobile={isMobile} schoolBranding={schoolBranding} />;
   }
 
   if (shouldBlockNonDesktop) {
@@ -1457,22 +1478,23 @@ function App() {
   }
 
   return (<>
-    <MotionConfig reducedMotion="always">
+    <MotionConfig reducedMotion="user">
       <AnimatePresence mode="wait">
         {showGetStarted && !user ? (
           <motion.div
             key="getstarted"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0, scale: 0.95 }}
-            transition={{ duration: 0.5 }}
+            exit={{ opacity: 0, scale: 0.97 }}
+            transition={{ duration: 0.4 }}
           >
-            <Suspense fallback={<AuthLoadingShell isMobile={isMobile} />}>
+            <Suspense fallback={<AuthLoadingShell isMobile={isMobile} schoolBranding={schoolBranding} />}>
               <GetStarted
                 onGetStarted={handleGetStarted}
                 isNewUser={false}
                 userName=""
                 landingData={landingData}
+                schoolBranding={schoolBranding}
                 isLandingLoading={isLandingDataLoading}
                 onSubmitQuery={handleAddQuery}
               />
@@ -1481,13 +1503,13 @@ function App() {
         ) : !user ? (
           <motion.div
             key="login"
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -20 }}
-            transition={{ duration: 0.5 }}
+            exit={{ opacity: 0, y: -16 }}
+            transition={{ duration: 0.4 }}
           >
-            <Suspense fallback={<AuthLoadingShell isMobile={isMobile} />}>
-              <Login onLogin={handleLogin} />
+            <Suspense fallback={<AuthLoadingShell isMobile={isMobile} schoolBranding={schoolBranding} />}>
+              <Login onLogin={handleLogin} schoolBranding={schoolBranding} />
             </Suspense>
           </motion.div>
         ) : user.role === 'student' ? (

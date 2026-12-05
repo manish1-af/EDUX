@@ -1,11 +1,11 @@
 {
-  "name": "UJAAS Career Institute",
-  "short_name": "UJAAS",
+  "name": "EduX",
+  "short_name": "EduX",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "background_color": "#ffffff",
-  "theme_color": "#9F1C0D",
+  "theme_color": "#114b38",
   "icons": [
     {
       "src": "/favicon.png",

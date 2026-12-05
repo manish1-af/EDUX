@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
 import "./index.css";
 import "./styles/globals.css";
+import "./styles/school-ui.css";
 import "./styles/layers.css";
 import { ThemeProvider } from "./theme.tsx";
 

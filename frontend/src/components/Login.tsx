@@ -1,33 +1,45 @@
-import { useState } from 'react';
-import { User as UserType } from '../App';
+import { useState, type FormEvent } from 'react';
+import type { User as UserType } from '../App';
 import { login } from '../api/auth';
-import { 
-  User, 
-  Lock, 
-  AlertCircle
+import { getSchoolSlug, setSchoolSlug } from '../api/base';
+import { DEFAULT_SCHOOL_BRANDING, type SchoolBranding } from '../api/schools';
+import {
+  User,
+  Lock,
+  AlertCircle,
+  Building2,
+  ArrowRight,
 } from 'lucide-react';
 import { motion } from 'motion/react';
-import logo from '../assets/logo.svg';
+import { BrandCapsuleMark } from './GetStarted';
+import { ThemeSwitcherPill } from './ThemeSwitcherPill';
 import { useIsMobileViewport } from '../hooks/useViewport';
 
 interface LoginProps {
   onLogin: (user: UserType) => void;
+  schoolBranding?: SchoolBranding;
 }
 
-
-export function Login({ onLogin }: LoginProps) {
+export function Login({ onLogin, schoolBranding = DEFAULT_SCHOOL_BRANDING }: LoginProps) {
   const [loginId, setLoginId] = useState('');
   const [password, setPassword] = useState('');
+  const [schoolCode, setSchoolCode] = useState(() => schoolBranding?.slug || getSchoolSlug());
+  const [showSchoolCode, setShowSchoolCode] = useState(false);
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const isMobile = useIsMobileViewport();
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const brandName = schoolBranding?.name || 'EduX';
+
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError('');
     setIsSubmitting(true);
 
     try {
+      if (schoolCode.trim()) {
+        setSchoolSlug(schoolCode.trim());
+      }
       const response = await login(loginId, password);
       onLogin(response.user as UserType);
     } catch (err: any) {
@@ -39,185 +51,140 @@ export function Login({ onLogin }: LoginProps) {
 
   return (
     <div
-      className="dark-mask-surface bg-gradient-to-br from-teal-50 via-cyan-50 to-blue-50 flex items-center justify-center relative overflow-hidden"
-      style={{
-        minHeight: isMobile ? undefined : '100vh',
-        height: isMobile ? '100dvh' : undefined,
-        padding: isMobile ? '1rem' : '1rem',
-      }}
+      className="relative flex min-h-[100dvh] flex-col items-center justify-center overflow-x-clip px-4 py-8"
+      style={{ background: 'var(--app-bg)' }}
     >
-      {/* Animated Background Elements */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+      {/* Top Bar */}
+      <div className="login-topbar">
+        <span className="clay-pill school-badge-pill">
+          <Building2 className="h-4 w-4 shrink-0" style={{ color: 'var(--brand-accent)' }} />
+          <span className="truncate">{brandName}</span>
+        </span>
+        <ThemeSwitcherPill compact={isMobile} />
+      </div>
+
+      {/* Subtle Ambient Blobs */}
+      <div className="pointer-events-none absolute inset-0 overflow-hidden">
         <motion.div
-          animate={{
-            scale: [1, 1.2, 1]}}
-          transition={{
-            duration: 20,
-            repeat: Infinity,
-            ease: "linear"
-          }}
-          className="absolute -top-24 -right-24 w-96 h-96 bg-gradient-to-br from-teal-400/20 to-cyan-400/20 rounded-full blur-3xl"
+          animate={{ scale: [1, 1.12, 1] }}
+          transition={{ duration: 18, repeat: Infinity, ease: 'easeInOut' }}
+          className="absolute -right-24 -top-24 h-80 w-80 rounded-full blur-3xl"
+          style={{ background: 'color-mix(in srgb, var(--brand-accent) 14%, transparent)' }}
         />
         <motion.div
-          animate={{
-            scale: [1, 1.3, 1]}}
-          transition={{
-            duration: 25,
-            repeat: Infinity,
-            ease: "linear"
-          }}
-          className="absolute -bottom-24 -left-24 w-96 h-96 bg-gradient-to-br from-blue-400/20 to-cyan-400/20 rounded-full blur-3xl"
+          animate={{ scale: [1, 1.16, 1] }}
+          transition={{ duration: 22, repeat: Infinity, ease: 'easeInOut' }}
+          className="absolute -bottom-24 -left-24 h-80 w-80 rounded-full blur-3xl"
+          style={{ background: 'color-mix(in srgb, var(--brand-primary) 10%, transparent)' }}
         />
       </div>
 
-      {/* Login Card */}
+      {/* Claymorphic Login Card */}
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-        className="w-full max-w-md relative z-10"
+        transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+        className="relative z-10 w-full max-w-md"
       >
-        <div
-          className="dark-mask-soft bg-white/90 backdrop-blur-xl rounded-3xl shadow-2xl border border-white/50"
-          style={{ padding: isMobile ? '1.25rem 1.5rem' : '2rem' }}
-        >
-          {/* Logo and Header */}
-          <div className="text-center" style={{ marginBottom: isMobile ? '1rem' : '2rem' }}>
-            <motion.img
-              initial={{ scale: 0 }}
-              animate={{ scale: 1 }}
-              transition={{ type: "spring", stiffness: 200, delay: 0.2 }}
-              src={logo}
-              alt="UJAAS Logo"
-              className="object-contain mx-auto"
-              style={{
-                width: isMobile ? '3.5rem' : '6rem',
-                height: isMobile ? '3.5rem' : '6rem',
-                marginBottom: isMobile ? '0.5rem' : '1rem',
-              }}
-            />
-            <h1
-              className="font-bold"
-              style={{
-                color: 'rgb(159, 29, 14)',
-                fontSize: isMobile ? '1.5rem' : '1.875rem',
-                marginBottom: isMobile ? '0.25rem' : '0.5rem',
-              }}
+        <div className="clay-card-tinted login-clay-card">
+          <div className="mb-6 text-center">
+            <motion.div
+              initial={{ scale: 0.85, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ type: 'spring', stiffness: 220, damping: 18 }}
+              className="clay-pill mx-auto mb-4 flex h-16 w-16 items-center justify-center p-2.5 sm:h-18 sm:w-18"
             >
-              UJAAS
-            </h1>
-          </div>
+              {schoolBranding?.logoUrl ? (
+                <img
+                  src={schoolBranding.logoUrl}
+                  alt={`${brandName} Logo`}
+                  className="h-full w-full object-contain"
+                />
+              ) : (
+                <BrandCapsuleMark />
+              )}
+            </motion.div>
 
-          <div className="text-center" style={{ marginBottom: isMobile ? '0.75rem' : '1.5rem' }}>
-            <p
-              className="text-gray-600"
-              style={{ fontSize: isMobile ? '0.8rem' : '0.875rem' }}
-            >
-              Sign in to continue
+            <h1 className="text-2xl font-extrabold sm:text-3xl" style={{ color: 'var(--theme-text-primary)' }}>
+              {brandName} <span style={{ color: 'var(--brand-accent)' }}>Portal</span>
+            </h1>
+            <p className="mt-1 text-xs font-medium opacity-75 sm:text-sm">
+              Sign in to Student, Faculty, or School Admin workspace
             </p>
           </div>
 
-          {/* Form */}
-          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: isMobile ? '0.75rem' : '1rem' }}>
-            {/* Login ID Input */}
-            <div>
-              <label
-                htmlFor="loginId"
-                className="block font-medium text-gray-700"
-                style={{ fontSize: isMobile ? '0.8rem' : '0.875rem', marginBottom: isMobile ? '0.25rem' : '0.375rem' }}
-              >
-                Login ID
-              </label>
-              <div className="relative">
-                <User
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-                  style={{ width: isMobile ? '1rem' : '1.25rem', height: isMobile ? '1rem' : '1.25rem' }}
-                />
-                <input
-                  id="loginId"
-                  type="text"
-                  value={loginId}
-                  onChange={(e) => setLoginId(e.target.value)}
-                  className="w-full border-2 border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition bg-white"
-                  placeholder="Enter Login ID"
-                  required
-                  style={{
-                    paddingLeft: isMobile ? '2.25rem' : '2.75rem',
-                    paddingRight: '1rem',
-                    paddingTop: isMobile ? '0.5rem' : '0.75rem',
-                    paddingBottom: isMobile ? '0.5rem' : '0.75rem',
-                    fontSize: isMobile ? '0.875rem' : '1rem',
-                  }}
-                />
-              </div>
-            </div>
-
-            {/* Password Input */}
-            <div>
-              <label
-                htmlFor="password"
-                className="block font-medium text-gray-700"
-                style={{ fontSize: isMobile ? '0.8rem' : '0.875rem', marginBottom: isMobile ? '0.25rem' : '0.375rem' }}
-              >
-                Password
-              </label>
-              <div className="relative">
-                <Lock
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-                  style={{ width: isMobile ? '1rem' : '1.25rem', height: isMobile ? '1rem' : '1.25rem' }}
-                />
-                <input
-                  id="password"
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="w-full border-2 border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition bg-white"
-                  placeholder="••••••••"
-                  required
-                  style={{
-                    paddingLeft: isMobile ? '2.25rem' : '2.75rem',
-                    paddingRight: '1rem',
-                    paddingTop: isMobile ? '0.5rem' : '0.75rem',
-                    paddingBottom: isMobile ? '0.5rem' : '0.75rem',
-                    fontSize: isMobile ? '0.875rem' : '1rem',
-                  }}
-                />
-              </div>
-            </div>
-
-            {/* Error Message */}
+          <form onSubmit={handleSubmit} className="space-y-4">
             {error && (
-              <motion.div
-                initial={{ opacity: 0, y: -10 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="flex items-center gap-2 bg-red-50 border-2 border-red-200 rounded-xl text-red-700"
-                style={{
-                  padding: isMobile ? '0.5rem 0.75rem' : '0.75rem',
-                  fontSize: isMobile ? '0.75rem' : '0.875rem',
-                }}
-              >
-                <AlertCircle className="w-4 h-4 flex-shrink-0" />
+              <div className="flex items-start gap-2 rounded-2xl border border-red-400/40 bg-red-500/10 p-3 text-xs font-semibold text-red-600 sm:text-sm">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{error}</span>
-              </motion.div>
+              </div>
             )}
 
-            {/* Submit Button */}
+            <div>
+              <label className="mb-2 block text-left text-xs font-bold sm:text-sm">Login ID / Email</label>
+              <div className="clay-input-wrap">
+                <User className="clay-input-icon" />
+                <input
+                  type="text"
+                  required
+                  value={loginId}
+                  onChange={(e) => setLoginId(e.target.value)}
+                  placeholder="Roll Number or Staff Email"
+                  className="clay-input clay-input-with-icon"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="mb-2 block text-left text-xs font-bold sm:text-sm">Password</label>
+              <div className="clay-input-wrap">
+                <Lock className="clay-input-icon" />
+                <input
+                  type="password"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter your password"
+                  className="clay-input clay-input-with-icon"
+                />
+              </div>
+            </div>
+
+            <div className="pt-1 text-left">
+              <button
+                type="button"
+                onClick={() => setShowSchoolCode((v) => !v)}
+                className="text-xs font-semibold opacity-75 underline-offset-2 hover:underline"
+              >
+                {showSchoolCode ? 'Hide school tenant code' : 'Switch school / campus code'}
+              </button>
+
+              {showSchoolCode && (
+                <div className="mt-2">
+                  <input
+                    type="text"
+                    value={schoolCode}
+                    onChange={(e) => setSchoolCode(e.target.value)}
+                    placeholder="School slug (e.g. ujaas, st-xavier)"
+                    className="clay-input clay-input-field"
+                  />
+                </div>
+              )}
+            </div>
+
             <motion.button
+              whileHover={{ y: -1 }}
+              whileTap={{ scale: 0.985 }}
               type="submit"
               disabled={isSubmitting}
-              className="w-full bg-gradient-to-r from-teal-600 to-cyan-600 text-white rounded-xl font-semibold shadow-lg hover:shadow-xl transition-all duration-300"
-              style={{
-                paddingTop: isMobile ? '0.625rem' : '0.75rem',
-                paddingBottom: isMobile ? '0.625rem' : '0.75rem',
-                fontSize: isMobile ? '0.9rem' : '1rem',
-                marginTop: isMobile ? '0.25rem' : '0',
-              }}
+              className="clay-button-primary inline-flex w-full items-center justify-center gap-2 py-3 text-sm font-bold disabled:opacity-70 sm:py-3.5 sm:text-base"
             >
-              {isSubmitting ? 'Please wait...' : 'Sign In'}
+              <span>{isSubmitting ? 'Signing in...' : 'Sign In'}</span>
+              <ArrowRight className="h-4 w-4" />
             </motion.button>
           </form>
         </div>
-
       </motion.div>
     </div>
   );

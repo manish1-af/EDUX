@@ -656,3 +656,253 @@ html.theme-dark .dark-mask-hero {
   -ms-overflow-style: none !important;
   scrollbar-width: none !important;
 }
+
+/* ==========================================================================
+   EduTech Official Claymorphic Design System & Multi-Theme Presets
+   ========================================================================== */
+html,
+body {
+  overflow-x: clip;
+  max-width: 100%;
+}
+
+:root,
+html[data-theme-preset="emerald-scholar"] {
+  --app-bg: #ffffff;
+  --brand-primary: #114b38;
+  --brand-primary-strong: #0b3527;
+  --brand-accent: #05b67a;
+  --brand-gold: #d97706;
+  --clay-surface: #ffffff;
+  --clay-surface-tinted: linear-gradient(180deg, #ffffff 0%, #f4fbf8 100%);
+  --clay-border: #e2ece7;
+  --clay-shadow:
+    0 16px 34px -16px rgba(17, 75, 56, 0.14),
+    0 4px 12px -4px rgba(5, 182, 122, 0.08),
+    inset 0 2px 4px rgba(255, 255, 255, 0.96),
+    inset 0 -3px 8px rgba(5, 182, 122, 0.05);
+  --clay-shadow-hover:
+    0 22px 42px -14px rgba(17, 75, 56, 0.2),
+    0 8px 18px -6px rgba(5, 182, 122, 0.14),
+    inset 0 2px 6px rgba(255, 255, 255, 1),
+    inset 0 -3px 8px rgba(5, 182, 122, 0.09);
+  --clay-inset:
+    inset 2px 2px 6px rgba(17, 75, 56, 0.06),
+    inset -2px -2px 6px rgba(255, 255, 255, 0.94);
+  --state-accent-bg: #114b38;
+  --state-accent-border: #114b38;
+  --app-focus: #05b67a;
+}
+
+html[data-theme-preset="royal-indigo"] {
+  --app-bg: #ffffff;
+  --brand-primary: #3730a3;
+  --brand-primary-strong: #1e1b4b;
+  --brand-accent: #4f46e5;
+  --brand-gold: #d97706;
+  --clay-surface: #ffffff;
+  --clay-surface-tinted: linear-gradient(180deg, #ffffff 0%, #f5f7ff 100%);
+  --clay-border: #e0e7ff;
+  --clay-shadow:
+    0 16px 34px -16px rgba(30, 41, 59, 0.14),
+    0 4px 12px -4px rgba(55, 48, 163, 0.08),
+    inset 0 2px 4px rgba(255, 255, 255, 0.96),
+    inset 0 -3px 8px rgba(99, 102, 241, 0.06);
+  --clay-shadow-hover:
+    0 22px 42px -14px rgba(30, 41, 59, 0.18),
+    0 8px 18px -6px rgba(55, 48, 163, 0.14),
+    inset 0 2px 6px rgba(255, 255, 255, 1),
+    inset 0 -3px 8px rgba(99, 102, 241, 0.1);
+  --clay-inset:
+    inset 2px 2px 6px rgba(15, 23, 42, 0.06),
+    inset -2px -2px 6px rgba(255, 255, 255, 0.92);
+  --state-accent-bg: #3730a3;
+  --state-accent-border: #4338ca;
+  --app-focus: #6366f1;
+}
+
+html[data-theme-preset="warm-terracotta"] {
+  --app-bg: linear-gradient(145deg, #fcf6f2 0%, #f6ece7 52%, #f2f4fa 100%);
+  --brand-primary: #9f1d0e;
+  --brand-primary-strong: #7c180c;
+  --brand-accent: #1e3a8a;
+  --brand-gold: #b45309;
+  --clay-surface: rgba(255, 255, 255, 0.93);
+  --clay-surface-tinted: linear-gradient(145deg, #ffffff 0%, #fdf3ef 100%);
+  --clay-border: rgba(254, 205, 195, 0.78);
+  --clay-shadow:
+    0 18px 36px -14px rgba(28, 25, 23, 0.13),
+    0 6px 14px -4px rgba(159, 29, 14, 0.08),
+    inset 2px 2px 6px rgba(255, 255, 255, 0.96),
+    inset -3px -4px 10px rgba(217, 119, 6, 0.08);
+  --clay-shadow-hover:
+    0 24px 44px -14px rgba(28, 25, 23, 0.18),
+    0 10px 20px -6px rgba(159, 29, 14, 0.14),
+    inset 2px 2px 8px rgba(255, 255, 255, 1),
+    inset -3px -4px 10px rgba(217, 119, 6, 0.12);
+  --state-accent-bg: linear-gradient(135deg, #9f1d0e 0%, #c2410c 60%, #b45309 100%);
+  --state-accent-border: #9f1d0e;
+  --app-focus: #ea580c;
+}
+
+html[data-theme-preset="sapphire-crest"] {
+  --app-bg: linear-gradient(145deg, #f1f6fd 0%, #e4eefb 50%, #eef2ff 100%);
+  --brand-primary: #1d4ed8;
+  --brand-primary-strong: #1e3a8a;
+  --brand-accent: #0284c7;
+  --brand-gold: #d97706;
+  --clay-surface: rgba(255, 255, 255, 0.93);
+  --clay-surface-tinted: linear-gradient(145deg, #ffffff 0%, #edf4ff 100%);
+  --clay-border: rgba(191, 219, 254, 0.8);
+  --clay-shadow:
+    0 18px 36px -14px rgba(15, 23, 42, 0.13),
+    0 6px 14px -4px rgba(29, 78, 216, 0.09),
+    inset 2px 2px 6px rgba(255, 255, 255, 0.96),
+    inset -3px -4px 10px rgba(59, 130, 246, 0.09);
+  --clay-shadow-hover:
+    0 24px 44px -14px rgba(15, 23, 42, 0.18),
+    0 10px 20px -6px rgba(29, 78, 216, 0.15),
+    inset 2px 2px 8px rgba(255, 255, 255, 1),
+    inset -3px -4px 10px rgba(59, 130, 246, 0.13);
+  --state-accent-bg: linear-gradient(135deg, #1e40af 0%, #2563eb 55%, #0284c7 100%);
+  --state-accent-border: #2563eb;
+  --app-focus: #3b82f6;
+}
+
+html.theme-dark {
+  --app-bg: radial-gradient(circle at top, #13223b 0%, #09111e 48%, #04070e 100%);
+  --clay-surface: rgba(15, 23, 42, 0.88);
+  --clay-surface-tinted: linear-gradient(145deg, rgba(22, 33, 56, 0.95) 0%, rgba(12, 19, 34, 0.95) 100%);
+  --clay-border: rgba(71, 85, 105, 0.55);
+  --clay-shadow:
+    0 20px 40px -14px rgba(2, 6, 23, 0.72),
+    0 6px 16px -4px rgba(15, 23, 42, 0.5),
+    inset 1px 1px 2px rgba(255, 255, 255, 0.09),
+    inset -3px -4px 10px rgba(2, 6, 23, 0.55);
+  --clay-shadow-hover:
+    0 26px 48px -14px rgba(2, 6, 23, 0.85),
+    0 10px 22px -6px rgba(59, 130, 246, 0.18),
+    inset 1px 1px 3px rgba(255, 255, 255, 0.14),
+    inset -3px -4px 10px rgba(2, 6, 23, 0.65);
+  --clay-inset:
+    inset 3px 3px 8px rgba(2, 6, 23, 0.65),
+    inset -2px -2px 6px rgba(148, 163, 184, 0.08);
+}
+
+.clay-card {
+  background: var(--clay-surface);
+  border: 1px solid var(--clay-border);
+  border-radius: 1.5rem;
+  box-shadow: var(--clay-shadow);
+  color: var(--theme-text-primary);
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 280ms ease, border-color 220ms ease;
+}
+
+.clay-card-tinted {
+  background: var(--clay-surface-tinted);
+  border: 1px solid var(--clay-border);
+  border-radius: 1.5rem;
+  box-shadow: var(--clay-shadow);
+  color: var(--theme-text-primary);
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 280ms ease, border-color 220ms ease;
+}
+
+.clay-card-interactive:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--clay-shadow-hover);
+}
+
+.clay-pill {
+  background: var(--clay-surface);
+  border: 1px solid var(--clay-border);
+  border-radius: 9999px;
+  box-shadow:
+    0 8px 18px -6px rgba(15, 23, 42, 0.12),
+    inset 1px 1px 3px rgba(255, 255, 255, 0.9),
+    inset -2px -2px 5px rgba(15, 23, 42, 0.05);
+}
+
+html.theme-dark .clay-pill {
+  box-shadow:
+    0 10px 20px -6px rgba(2, 6, 23, 0.65),
+    inset 1px 1px 2px rgba(255, 255, 255, 0.09);
+}
+
+.clay-button-primary {
+  background: var(--state-accent-bg);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 1rem;
+  box-shadow:
+    0 12px 24px -8px color-mix(in srgb, var(--brand-primary) 42%, transparent),
+    inset 0 2px 3px rgba(255, 255, 255, 0.35),
+    inset 0 -3px 6px rgba(15, 23, 42, 0.22);
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease, filter 220ms ease;
+}
+
+.clay-button-primary:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.04);
+  box-shadow:
+    0 16px 28px -8px color-mix(in srgb, var(--brand-primary) 50%, transparent),
+    inset 0 2px 4px rgba(255, 255, 255, 0.42),
+    inset 0 -3px 6px rgba(15, 23, 42, 0.25);
+}
+
+.clay-button-primary:active {
+  transform: translateY(0) scale(0.985);
+}
+
+.clay-button-secondary {
+  background: var(--clay-surface);
+  color: var(--theme-text-primary);
+  border: 1px solid var(--clay-border);
+  border-radius: 1rem;
+  box-shadow:
+    0 10px 20px -8px rgba(15, 23, 42, 0.12),
+    inset 2px 2px 5px rgba(255, 255, 255, 0.92),
+    inset -2px -2px 6px rgba(15, 23, 42, 0.05);
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease;
+}
+
+.clay-button-secondary:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--clay-shadow-hover);
+}
+
+.clay-input {
+  background: var(--theme-surface-muted);
+  color: var(--theme-text-primary);
+  border: 1px solid var(--clay-border);
+  border-radius: 0.95rem;
+  box-shadow: var(--clay-inset);
+  transition: border-color 180ms ease, box-shadow 180ms ease, background 180ms ease;
+}
+
+.clay-input:focus {
+  outline: none;
+  border-color: var(--app-focus);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--app-focus) 20%, transparent),
+    var(--clay-inset);
+}
+
+.brand-gradient-text {
+  background: linear-gradient(135deg, var(--brand-primary) 0%, var(--brand-accent) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translateY(0px) translateX(0px);
+  }
+  50% {
+    transform: translateY(-10px) translateX(6px);
+  }
+}
+
+.animate-float-slow {
+  animation: floatSlow 8s ease-in-out infinite;
+}

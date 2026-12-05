@@ -1,44 +1,96 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, type FormEvent } from 'react';
 import {
   Award,
   BookOpen,
+  Calendar,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  LogIn,
+  Layers,
   Send,
-  Star,
-  Calendar,
+  ShieldCheck,
+  Users,
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion } from 'motion/react';
 import { Footer } from './Footer';
+import { ThemeSwitcherPill } from './ThemeSwitcherPill';
 import logo from '../assets/logo.svg';
-import { LandingData } from '../App';
+import type { LandingData } from '../App';
+import type { SchoolBranding } from '../api/schools';
+import { DEFAULT_SCHOOL_BRANDING } from '../api/schools';
 import { useIsMobileViewport, useWindowWidth } from '../hooks/useViewport';
 import { formatIndianMobileInput } from '../utils/phone';
-import { useTheme } from '../theme';
 
 interface GetStartedProps {
   onGetStarted: () => void;
   isNewUser?: boolean;
   userName?: string;
   landingData: LandingData;
+  schoolBranding?: SchoolBranding;
   isLandingLoading?: boolean;
   onSubmitQuery: (query: { name: string; email: string; phone: string; courseId: string; message?: string }) => void;
 }
 
-export function GetStarted({ onGetStarted, isNewUser, userName, landingData, isLandingLoading = false, onSubmitQuery }: GetStartedProps) {
+const HIGHLIGHTS = [
+  {
+    icon: ShieldCheck,
+    title: 'Multi-School Ready',
+    desc: 'Dedicated portals and isolated records for every school campus.',
+  },
+  {
+    icon: Layers,
+    title: 'Smart Assessments',
+    desc: 'Digital tests, daily practice, and instant academic insights.',
+  },
+  {
+    icon: Users,
+    title: 'Unified Campus',
+    desc: 'Seamless connection across students, teachers, and administration.',
+  },
+];
+
+export function BrandCapsuleMark() {
+  return (
+    <img src={logo} alt="EduX Logo" className="h-9 w-9 shrink-0 rounded-xl object-contain shadow-sm" />
+  );
+}
+
+const SKYLINE_COLUMNS = [
+  { type: 'arch', height: '42%' },
+  { type: 'dot-arch', dot: true, height: '40%' },
+  { type: 'pill-float', height: '74%', bottom: '10%' },
+  { type: 'arch', height: '74%' },
+  { type: 'arch', height: '92%' },
+  { type: 'arch', height: '76%' },
+  { type: 'pill-top', height: '56%' },
+  { type: 'arch', height: '66%' },
+  { type: 'arch', height: '44%' },
+] as const;
+
+export function GetStarted({
+  onGetStarted,
+  isNewUser,
+  userName,
+  landingData,
+  schoolBranding = DEFAULT_SCHOOL_BRANDING,
+  isLandingLoading = false,
+  onSubmitQuery,
+}: GetStartedProps) {
   const [currentAchiever, setCurrentAchiever] = useState(0);
   const [activeVisionIndex, setActiveVisionIndex] = useState(0);
   const [currentFaculty, setCurrentFaculty] = useState(0);
+  const [submittedNotice, setSubmittedNotice] = useState(false);
   const visionScrollRef = useRef<HTMLDivElement>(null);
+  const inquiryRef = useRef<HTMLElement>(null);
   const isMobile = useIsMobileViewport();
   const viewportWidth = useWindowWidth();
-  const { isDark } = useTheme();
 
-  // Sync activeVisionIndex from scroll position on mobile
+  const brandName = schoolBranding?.name || 'EduX';
+  const brandTagline = schoolBranding?.tagline || 'With empowering academic programs designed for modern schools';
+
   const handleVisionScroll = useCallback(() => {
     const el = visionScrollRef.current;
-    if (!el) return;
+    if (!el || !el.clientWidth) return;
     const idx = Math.round(el.scrollLeft / el.clientWidth);
     setActiveVisionIndex(idx);
   }, []);
@@ -51,45 +103,39 @@ export function GetStarted({ onGetStarted, isNewUser, userName, landingData, isL
   }, [isMobile, handleVisionScroll]);
 
   const getItemsPerView = (section: 'faculty' | 'achievers') => {
-    if (viewportWidth < 768) return 2; // mobile: 2 tiles
-    if (viewportWidth < 1024) return section === 'faculty' ? 3 : 2; // tablet: 3 faculty, 2 achievers
-    return section === 'faculty' ? 4 : 3; // desktop: 4 faculty, 3 achievers
+    if (viewportWidth < 640) return 1;
+    if (viewportWidth < 1024) return 2;
+    return section === 'faculty' ? 4 : 3;
   };
 
   const [facultyItemsPerView, setFacultyItemsPerView] = useState(() => getItemsPerView('faculty'));
   const [achieversItemsPerView, setAchieversItemsPerView] = useState(() => getItemsPerView('achievers'));
 
   useEffect(() => {
+    setFacultyItemsPerView(getItemsPerView('faculty'));
+    setAchieversItemsPerView(getItemsPerView('achievers'));
+  }, [viewportWidth]);
+
+  useEffect(() => {
     document.documentElement.classList.add('landing-scrollbar-hidden');
     document.body.classList.add('landing-scrollbar-hidden');
-
     return () => {
       document.documentElement.classList.remove('landing-scrollbar-hidden');
       document.body.classList.remove('landing-scrollbar-hidden');
     };
   }, []);
 
-  useEffect(() => {
-    setFacultyItemsPerView(getItemsPerView('faculty'));
-    setAchieversItemsPerView(getItemsPerView('achievers'));
-  }, [viewportWidth]);
-
   const [formData, setFormData] = useState({
     name: '',
     email: '',
     phone: formatIndianMobileInput(''),
     courseId: '',
-    message: ''
+    message: '',
   });
 
   const { faculty, achievers, courses } = landingData;
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    onSubmitQuery(formData);
-    alert('Thank you! Your interest has been registered. Our team will contact you soon.');
-    setFormData({ name: '', email: '', phone: formatIndianMobileInput(''), courseId: '', message: '' });
-  };
+  const shouldPaginateAchievers = achievers.length > achieversItemsPerView;
+  const shouldPaginateFaculty = faculty.length > facultyItemsPerView;
 
   const nextAchiever = () => {
     const limit = Math.max(1, achievers.length - achieversItemsPerView + 1);
@@ -101,8 +147,6 @@ export function GetStarted({ onGetStarted, isNewUser, userName, landingData, isL
     setCurrentAchiever((prev) => (prev - 1 + limit) % limit);
   };
 
-  const shouldPaginateAchievers = achievers.length > achieversItemsPerView;
-
   const nextFaculty = () => {
     const limit = Math.max(1, faculty.length - facultyItemsPerView + 1);
     setCurrentFaculty((prev) => (prev + 1) % limit);
@@ -113,527 +157,434 @@ export function GetStarted({ onGetStarted, isNewUser, userName, landingData, isL
     setCurrentFaculty((prev) => (prev - 1 + limit) % limit);
   };
 
-  const shouldPaginateFaculty = faculty.length > facultyItemsPerView;
-
-  // Autoplay functionality - Achievers (0.5s transition + 2s gap = 2.5s total)
   useEffect(() => {
+    if (!shouldPaginateAchievers) return;
     const timer = setInterval(() => {
-      if (shouldPaginateAchievers) nextAchiever();
-    }, 2500);
+      setCurrentAchiever((prev) => (prev + 1) % Math.max(1, achievers.length - achieversItemsPerView + 1));
+    }, 3600);
     return () => clearInterval(timer);
-  }, [shouldPaginateAchievers, achievers.length, achieversItemsPerView]);
+  }, [achievers.length, achieversItemsPerView, shouldPaginateAchievers]);
 
-  // Autoplay functionality - Faculty (0.5s transition + 3s gap = 3.5s total)
   useEffect(() => {
+    if (!shouldPaginateFaculty) return;
     const timer = setInterval(() => {
-      if (shouldPaginateFaculty) nextFaculty();
-    }, 3500);
+      setCurrentFaculty((prev) => (prev + 1) % Math.max(1, faculty.length - facultyItemsPerView + 1));
+    }, 4200);
     return () => clearInterval(timer);
-  }, [shouldPaginateFaculty, faculty.length, facultyItemsPerView]);
+  }, [faculty.length, facultyItemsPerView, shouldPaginateFaculty]);
+
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    onSubmitQuery(formData);
+    setSubmittedNotice(true);
+    setFormData({ name: '', email: '', phone: formatIndianMobileInput(''), courseId: '', message: '' });
+    setTimeout(() => setSubmittedNotice(false), 5000);
+  };
+
+  const scrollToInquiry = () => {
+    inquiryRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   return (
-    <div className="footer-reveal-page dark-mask-surface min-h-screen bg-gradient-to-br from-teal-50 via-cyan-50 to-blue-50">
-      <style>{`
-        @keyframes shimmer {
-          0% {
-            background-position: -200% 0;
-          }
-          100% {
-            background-position: 200% 0;
-          }
-        }
-      `}</style>
+    <div className="footer-reveal-page flex min-h-screen flex-col overflow-x-clip" style={{ background: 'var(--app-bg)' }}>
+      {/* Welcome Banner for newly registered user */}
       {isNewUser && userName && (
-        <div className="sticky top-0 z-[1000] dark-mask-hero bg-gradient-to-r from-teal-600 via-cyan-600 to-blue-500 text-white py-4 px-4 shadow-lg">
-          <div className="max-w-7xl mx-auto flex items-center justify-between">
+        <div className="px-4 pt-3">
+          <div className="clay-card school-container flex flex-wrap items-center justify-between gap-4 px-5 py-3">
             <div className="flex items-center gap-3">
-              <Award className="w-6 h-6" />
-              <div>
-                <h3 className="font-bold">Welcome to UJAAS, {userName}!</h3>
-                <p className="text-xs text-teal-100">Your account has been successfully created</p>
+              <Award className="h-6 w-6 shrink-0" style={{ color: 'var(--brand-accent)' }} />
+              <div className="text-left">
+                <h3 className="text-sm font-bold sm:text-base">Welcome to {brandName}, {userName}!</h3>
+                <p className="text-xs opacity-75">Your school account is active and ready.</p>
               </div>
             </div>
-            <button
-              onClick={onGetStarted}
-              className={`px-6 py-2 rounded-lg font-semibold transition ${
-                isDark
-                  ? 'theme-surface theme-text-primary border border-slate-600 hover:bg-slate-700'
-                  : 'bg-white text-teal-600 hover:bg-gray-50'
-              }`}
-            >
+            <button onClick={onGetStarted} className="ref-pill-btn-solid">
               Go to Dashboard
             </button>
           </div>
         </div>
       )}
 
-      <div className="footer-reveal-main">
-        <section className={`pt-13 pb-8 relative ${isDark ? 'theme-surface' : 'bg-white'}`}>
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-            {!isMobile && (
-              <div className="absolute top-4 right-6">
-                <button
-                  onClick={onGetStarted}
-                  className="inline-flex items-center gap-2 px-6 py-3 text-base bg-gradient-to-r from-teal-600 to-cyan-600 text-white rounded-xl font-semibold shadow-lg hover:shadow-xl hover:scale-105 transition-all"
-                >
-                  <LogIn className="w-5 h-5 text-white" />
-                  Login
-                </button>
-              </div>
+      {/* Minimalist Clean Header matching Reference */}
+      <header className="ref-navbar">
+        <div className="ref-navbar-inner">
+          <div className="ref-header-brand">
+            {schoolBranding?.logoUrl ? (
+              <img src={schoolBranding.logoUrl} alt={`${brandName} Logo`} className="h-9 w-9 shrink-0 rounded-xl object-contain" />
+            ) : (
+              <BrandCapsuleMark />
             )}
+            <div className="min-w-0 text-left leading-tight">
+              <div className="whitespace-nowrap text-base font-bold tracking-tight sm:text-lg" style={{ color: 'var(--theme-text-primary)' }}>
+                {brandName}
+              </div>
+              <div className="hidden truncate text-xs opacity-70 sm:block">
+                school platform
+              </div>
+            </div>
+          </div>
 
-            <img
-              src={logo}
-              alt="UJAAS Logo"
-              className="w-20 h-20 mx-auto mb-4 object-contain"
-              style={!isMobile ? { width: '8rem', height: '8rem', marginBottom: '1.5rem' } : undefined}
-            />
-            <h1 className="text-3xl font-bold mb-4" style={!isMobile ? { fontSize: '3rem' } : undefined}>
-              <span style={{ color: 'rgb(159, 28, 13)' }}>
-                UJAAS <span style={{ whiteSpace: 'nowrap' }}>Career Institute</span>
-              </span>
+          <div className="ref-header-right">
+            <nav className="school-nav">
+              <a href="#vision" className="opacity-80 transition hover:opacity-100">About</a>
+              <a href="#programs" className="opacity-80 transition hover:opacity-100">Programs</a>
+              <a href="#faculty" className="opacity-80 transition hover:opacity-100">Faculty</a>
+              <a href="#achievers" className="opacity-80 transition hover:opacity-100">Achievers</a>
+            </nav>
+
+            <div className="ref-header-controls">
+              <ThemeSwitcherPill compact={true} />
+              <motion.button
+                whileHover={{ y: -1 }}
+                whileTap={{ scale: 0.97 }}
+                onClick={onGetStarted}
+                className="ref-pill-btn-solid whitespace-nowrap"
+              >
+                <span className="sm:hidden">Login</span>
+                <span className="hidden sm:inline">Portal Login</span>
+              </motion.button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main className="footer-reveal-main relative flex-1">
+        {/* Clean Editorial Hero + Rising Geometric Capsule Illustration */}
+        <section className="ref-hero-wrap">
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+            className="mx-auto max-w-4xl"
+          >
+            <h1 className="ref-hero-title">
+              <span style={{ color: 'var(--brand-accent)' }}>Learn</span> to shape the{' '}
+              <span style={{ color: 'var(--brand-accent)' }}>future.</span>
             </h1>
-            <p className="text-base text-gray-600 max-w-2xl mx-auto px-4" style={!isMobile ? { fontSize: '1.25rem', paddingLeft: 0, paddingRight: 0 } : undefined}>
-              We Believe in Excellence, <br/> Because It's All About a Bright Future
+
+            <p className="ref-hero-subtitle">
+              {brandTagline} — built by {brandName} for connected classrooms, assessments, and campus clarity.
             </p>
 
-            {isMobile && (
-              <div className="mt-8">
-                <button
-                  onClick={onGetStarted}
-                  className="inline-flex items-center gap-1 px-4 py-2 text-sm bg-gradient-to-r from-teal-600 to-cyan-600 text-white rounded-xl font-semibold shadow-lg hover:shadow-xl hover:scale-105 transition-all"
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
+              <motion.button
+                whileHover={{ y: -2 }}
+                whileTap={{ scale: 0.98 }}
+                type="button"
+                onClick={scrollToInquiry}
+                className="ref-pill-btn-outline"
+              >
+                Learn More
+              </motion.button>
+            </div>
+          </motion.div>
+
+          {/* Animated Rising Emerald Capsule & Circle Skyline */}
+          <div className="ref-skyline" aria-hidden="true">
+            {SKYLINE_COLUMNS.map((col, idx) => (
+              <motion.div
+                key={idx}
+                initial={{ opacity: 0, y: 50 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.55, delay: 0.08 + idx * 0.05, ease: [0.22, 1, 0.36, 1] }}
+                className="ref-capsule-col"
+              >
+                {col.type === 'dot-arch' && (
+                  <>
+                    <div className="ref-capsule-dot" />
+                    <div className="ref-capsule-shape" style={{ height: col.height }} />
+                  </>
+                )}
+                {col.type === 'pill-float' && (
+                  <div
+                    className="ref-capsule-pill"
+                    style={{ height: col.height, marginBottom: col.bottom }}
+                  />
+                )}
+                {col.type === 'pill-top' && (
+                  <>
+                    <div className="ref-capsule-pill" style={{ height: col.height }} />
+                    <div className="ref-capsule-shape" style={{ height: '24%' }} />
+                  </>
+                )}
+                {col.type === 'arch' && (
+                  <div className="ref-capsule-shape" style={{ height: col.height }} />
+                )}
+              </motion.div>
+            ))}
+          </div>
+        </section>
+
+        {/* Platform Highlights Strip (Subtle Claymorphic Cards) */}
+        <section className="school-section">
+          <div className="school-container">
+            <div className="school-cards-grid-3">
+              {HIGHLIGHTS.map((item, idx) => (
+                <motion.div
+                  key={item.title}
+                  initial={{ opacity: 0, y: 14 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: idx * 0.07 }}
+                  className="clay-card clay-card-interactive school-feature-tile"
                 >
-                  <LogIn className="w-8 h-6 text-white" />
-                  Login
-                </button>
+                  <div
+                    className="clay-pill school-feature-icon"
+                    style={{ color: 'var(--brand-primary)' }}
+                  >
+                    <item.icon className="h-5 w-5" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <h3 className="text-base font-bold">{item.title}</h3>
+                    <p className="mt-1 text-sm leading-relaxed opacity-75">{item.desc}</p>
+                  </div>
+                </motion.div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Leadership & Vision Section */}
+        <section id="vision" className="school-section">
+          <div className="school-container-narrow">
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              className="mb-8 text-center"
+            >
+              <h2 className="text-2xl font-extrabold sm:text-4xl">
+                Our <span style={{ color: 'var(--brand-accent)' }}>Vision</span>
+              </h2>
+              <p className="mt-2 text-sm opacity-75 sm:text-base">
+                Leadership committed to academic excellence and student growth
+              </p>
+            </motion.div>
+
+            {isLandingLoading ? (
+              <div className="clay-card school-vision-card animate-pulse p-6">
+                <div className="h-36 w-full rounded-2xl bg-slate-200/70 sm:h-56 sm:w-56" />
+                <div className="flex-1 space-y-3 p-4">
+                  <div className="h-4 w-5/6 rounded bg-slate-200/70" />
+                  <div className="h-4 w-4/6 rounded bg-slate-200/70" />
+                  <div className="h-4 w-3/4 rounded bg-slate-200/70" />
+                </div>
+              </div>
+            ) : landingData.visions && landingData.visions.length > 0 ? (
+              <div>
+                <div
+                  ref={isMobile ? visionScrollRef : undefined}
+                  className={isMobile ? 'vision-mobile-scroll' : 'overflow-hidden p-2'}
+                >
+                  <div
+                    className={isMobile ? 'vision-mobile-track' : 'flex transition-transform duration-500 ease-out'}
+                    style={isMobile ? undefined : { transform: `translateX(-${activeVisionIndex * 100}%)` }}
+                  >
+                    {landingData.visions.map((vision) => (
+                      <div key={vision.id} className={isMobile ? 'vision-mobile-slide px-2' : 'w-full flex-shrink-0 px-2'}>
+                        <div className="clay-card school-vision-card">
+                          <div className="school-vision-aside">
+                            <div className="school-vision-avatar">
+                              <img
+                                src={vision.image}
+                                alt={vision.name}
+                                className="h-full w-full object-cover object-top"
+                              />
+                            </div>
+                            <div className="text-center">
+                              <h3 className="text-sm font-bold sm:text-base">{vision.name}</h3>
+                              <p className="mt-0.5 text-xs font-semibold opacity-75">{vision.designation}</p>
+                            </div>
+                          </div>
+
+                          <div className="school-vision-quote">
+                            <blockquote className="font-serif text-sm italic leading-relaxed opacity-90 sm:text-lg">
+                              “{vision.vision}”
+                            </blockquote>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {landingData.visions.length > 1 && (
+                  <div className="mt-6 flex items-center justify-center gap-3">
+                    {!isMobile && (
+                      <button
+                        type="button"
+                        onClick={() => setActiveVisionIndex((prev) => (prev === 0 ? landingData.visions.length - 1 : prev - 1))}
+                        aria-label="Previous vision"
+                        className="clay-pill flex h-9 w-9 items-center justify-center transition hover:scale-105"
+                      >
+                        <ChevronLeft className="h-4 w-4" />
+                      </button>
+                    )}
+
+                    <div className="flex items-center gap-2">
+                      {landingData.visions.map((_, idx) => (
+                        <button
+                          key={idx}
+                          type="button"
+                          aria-label={`Vision ${idx + 1}`}
+                          onClick={() => {
+                            setActiveVisionIndex(idx);
+                            if (isMobile && visionScrollRef.current) {
+                              visionScrollRef.current.scrollTo({ left: idx * visionScrollRef.current.clientWidth, behavior: 'smooth' });
+                            }
+                          }}
+                          className="h-2.5 rounded-full transition-all"
+                          style={{
+                            width: activeVisionIndex === idx ? '2rem' : '0.625rem',
+                            background: activeVisionIndex === idx ? 'var(--brand-accent)' : 'rgba(148,163,184,0.45)',
+                          }}
+                        />
+                      ))}
+                    </div>
+
+                    {!isMobile && (
+                      <button
+                        type="button"
+                        onClick={() => setActiveVisionIndex((prev) => (prev === landingData.visions.length - 1 ? 0 : prev + 1))}
+                        aria-label="Next vision"
+                        className="clay-pill flex h-9 w-9 items-center justify-center transition hover:scale-105"
+                      >
+                        <ChevronRight className="h-4 w-4" />
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="clay-card p-8 text-center">
+                <p className="text-sm italic opacity-70">No leadership vision entries added yet.</p>
               </div>
             )}
           </div>
         </section>
 
-        {/* The Vision Section */}
-        <section className={`pb-8 pt-0 ${isDark ? 'theme-surface' : 'bg-white'}`}>
-          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="text-center">
-              <h2 className="text-2xl md:text-4xl font-bold mb-2">
-                <span className="bg-gradient-to-r from-teal-600 to-cyan-600 bg-clip-text text-transparent">
-                  The Vision
-                </span>
-              </h2>
-            </div>
+        {/* Programs / Admissions Open */}
+        <section id="programs" className="school-section">
+          <div className="school-container">
+            <div className="clay-card-tinted school-hero-card">
+              <div className="mb-8 text-center">
+                <h2 className="text-2xl font-extrabold sm:text-4xl">
+                  Admissions <span style={{ color: 'var(--brand-accent)' }}>Open</span>
+                </h2>
+                <p className="mt-2 text-xs opacity-75 sm:text-base">
+                  Structured classes, dedicated faculty mentorship &amp; continuous progress tracking
+                </p>
+              </div>
 
-            <div className="relative" style={{ minHeight: isMobile ? '240px' : '420px' }}>
-              {isLandingLoading ? (
-                <div
-                  className="overflow-hidden shadow-xl border border-white rounded-2xl"
-                  style={{
-                    height: isMobile ? '200px' : '350px',
-                    display: 'flex',
-                    flexDirection: 'row',
-                    borderRadius: isMobile ? '1rem' : '1.5rem',
-                    background: 'white',
-                  }}
-                >
-                  {/* Left Section Skeleton - Image & Name */}
-                  <div
-                    style={{
-                      display: 'flex',
-                      flexDirection: 'column',
-                      width: isMobile ? '35%' : '25%',
-                      borderRight: '1px solid rgb(229 231 235)',
-                      overflow: 'hidden',
-                    }}
-                  >
-                    {/* Image Placeholder */}
-                    <div
-                      className="bg-gray-300 animate-pulse"
-                      style={{
-                        flex: '1 1 0%',
-                        backgroundImage: `linear-gradient(90deg, #e5e7eb 0%, #f3f4f6 50%, #e5e7eb 100%)`,
-                        backgroundSize: '200% 100%',
-                        animation: 'shimmer 2s infinite',
-                      }}
-                    />
-                    {/* Name & Designation Placeholders */}
-                    <div style={{ padding: isMobile ? '0.5rem 0.25rem' : '0.75rem', display: 'flex', flexDirection: 'column', gap: '0.375rem' }}>
-                      <div
-                        className="rounded"
-                        style={{
-                          height: isMobile ? '0.6rem' : '0.875rem',
-                          width: '75%',
-                          backgroundColor: '#e5e7eb',
-                          backgroundImage: `linear-gradient(90deg, #e5e7eb 0%, #f3f4f6 50%, #e5e7eb 100%)`,
-                          backgroundSize: '200% 100%',
-                          animation: 'shimmer 2s infinite',
-                        }}
-                      />
-                      <div
-                        className="rounded"
-                        style={{
-                          height: isMobile ? '0.5rem' : '0.6875rem',
-                          width: '60%',
-                          backgroundColor: '#e5e7eb',
-                          backgroundImage: `linear-gradient(90deg, #e5e7eb 0%, #f3f4f6 50%, #e5e7eb 100%)`,
-                          backgroundSize: '200% 100%',
-                          animation: 'shimmer 2s infinite',
-                        }}
-                      />
-                    </div>
-                  </div>
-
-                  {/* Right Section Skeleton - Quote */}
-                  <div
-                    style={{
-                      display: 'flex',
-                      flexDirection: 'column',
-                      justifyContent: 'center',
-                      width: isMobile ? '65%' : '75%',
-                      padding: isMobile ? '0.75rem' : '2.5rem',
-                      gap: isMobile ? '0.5rem' : '0.75rem',
-                    }}
-                  >
-                    {/* Quote Line 1 */}
-                    <div
-                      className="rounded"
-                      style={{
-                        height: isMobile ? '0.65rem' : '1rem',
-                        width: '95%',
-                        backgroundColor: '#e5e7eb',
-                        backgroundImage: `linear-gradient(90deg, #e5e7eb 0%, #f3f4f6 50%, #e5e7eb 100%)`,
-                        backgroundSize: '200% 100%',
-                        animation: 'shimmer 2s infinite',
-                      }}
-                    />
-                    {/* Quote Line 2 */}
-                    <div
-                      className="rounded"
-                      style={{
-                        height: isMobile ? '0.65rem' : '1rem',
-                        width: '88%',
-                        backgroundColor: '#e5e7eb',
-                        backgroundImage: `linear-gradient(90deg, #e5e7eb 0%, #f3f4f6 50%, #e5e7eb 100%)`,
-                        backgroundSize: '200% 100%',
-                        animation: 'shimmer 2s infinite',
-                      }}
-                    />
-                    {/* Quote Line 3 */}
-                    <div
-                      className="rounded"
-                      style={{
-                        height: isMobile ? '0.65rem' : '1rem',
-                        width: '92%',
-                        backgroundColor: '#e5e7eb',
-                        backgroundImage: `linear-gradient(90deg, #e5e7eb 0%, #f3f4f6 50%, #e5e7eb 100%)`,
-                        backgroundSize: '200% 100%',
-                        animation: 'shimmer 2s infinite',
-                      }}
-                    />
-                    {!isMobile && (
-                      <>
-                        {/* Quote Line 4 (desktop only) */}
-                        <div
-                          className="rounded"
-                          style={{
-                            height: '1rem',
-                            width: '78%',
-                            backgroundColor: '#e5e7eb',
-                            backgroundImage: `linear-gradient(90deg, #e5e7eb 0%, #f3f4f6 50%, #e5e7eb 100%)`,
-                            backgroundSize: '200% 100%',
-                            animation: 'shimmer 2s infinite',
-                          }}
-                        />
-                      </>
-                    )}
-                  </div>
-                </div>
-              ) : landingData.visions && landingData.visions.length > 0 ? (
-                <>
-                  {/* Mobile: native horizontal scroll with snap; Desktop: translateX carousel */}
-                  <div
-                    ref={isMobile ? visionScrollRef : undefined}
-                    className={isMobile ? 'vision-mobile-scroll' : 'overflow-hidden'}
-                    style={{ paddingBottom: '2rem' }}
-                  >
-                    <div
-                      className={isMobile ? 'vision-mobile-track' : 'flex transition-transform duration-500 ease-in-out'}
-                      style={isMobile ? undefined : { transform: `translateX(-${activeVisionIndex * 100}%)` }}
-                    >
-                      {landingData.visions.map((vision) => (
-                        <div key={vision.id} className={isMobile ? 'vision-mobile-slide' : 'w-full flex-shrink-0 px-4'}>
-                          <div
-                            className="dark-mask-soft bg-gradient-to-br from-teal-50 to-cyan-50 overflow-hidden shadow-xl border border-white"
-                            style={{
-                              borderRadius: isMobile ? '1rem' : '1.5rem',
-                              display: 'flex',
-                              flexDirection: 'row',
-                              height: isMobile ? '200px' : '350px',
-                            }}
-                          >
-                            {/* Left Section - Image & Name */}
-                            <div
-                              className="bg-white/50 overflow-hidden"
-                              style={{
-                                display: 'flex',
-                                flexDirection: 'column',
-                                flexShrink: 0,
-                                width: isMobile ? '35%' : '25%',
-                                maxWidth: isMobile ? '35%' : '25%',
-                                borderRight: '1px solid rgb(204 251 241)',
-                              }}
-                            >
-                              <div
-                                className="w-full bg-white/30 overflow-hidden"
-                                style={{
-                                  flex: '1 1 0%',
-                                  flexShrink: 0,
-                                  overflow: 'hidden',
-                                }}
-                              >
-                                <img
-                                  src={vision.image}
-                                  alt={vision.name}
-                                  className="w-full h-full object-cover"
-                                  style={{ objectPosition: 'top' }}
-                                />
-                              </div>
-                              <div
-                                className="text-center flex flex-col justify-center"
-                                style={{
-                                  padding: isMobile ? '0.5rem 0.25rem' : '0.75rem',
-                                  flexGrow: 0,
-                                  flexShrink: 0,
-                                  marginTop: 'auto',
-                                }}
-                              >
-                                <h3
-                                  className="font-bold text-gray-900 leading-tight"
-                                  style={{
-                                    fontSize: isMobile ? '0.7rem' : '0.875rem',
-                                    marginBottom: '0.125rem',
-                                  }}
-                                >{vision.name}</h3>
-                                <p
-                                  className="text-teal-600 font-semibold"
-                                  style={{ fontSize: isMobile ? '9px' : '0.6875rem' }}
-                                >{vision.designation}</p>
-                              </div>
-                            </div>
-
-                            {/* Right Section - Quote */}
-                            <div
-                              className="flex flex-col justify-center relative overflow-hidden"
-                              style={{
-                                width: isMobile ? '65%' : '75%',
-                                padding: isMobile ? '0.75rem' : '2.5rem',
-                                minWidth: 0,
-                              }}
-                            >
-                              <div
-                                className="relative z-10 text-gray-700 italic font-serif"
-                                style={{
-                                  fontSize: isMobile ? '11px' : '1.25rem',
-                                  lineHeight: isMobile ? '1.5' : '1.75',
-                                  textAlign: 'left',
-                                  paddingLeft: isMobile ? '0.25rem' : '1.25rem',
-                                  paddingRight: isMobile ? '0.25rem' : '1.25rem',
-                                  paddingTop: isMobile ? '0.25rem' : '0.75rem',
-                                  paddingBottom: isMobile ? '0.25rem' : '0.75rem',
-                                  overflow: 'hidden',
-                                }}
-                              >
-                                {/* Inline Opening Quote */}
-                                <span
-                                  className="inline-block align-top"
-                                  style={{
-                                    color: 'rgb(0 138 225 / 0.4)',
-                                    width: isMobile ? '0.75rem' : '2rem',
-                                    height: isMobile ? '0.8rem' : '1rem',
-                                    marginRight: isMobile ? '0.25rem' : '0.375rem',
-                                    marginTop: isMobile ? '-0.125rem' : '-0.25rem',
-                                  }}
-                                >
-                                  <svg viewBox="0 0 24 24" fill="currentColor" className="w-full h-full">
-                                    <path d="M4.583 17.321C3.553 16.227 3 15 3 13.011c0-3.5 2.457-6.637 6.03-8.188l.893 1.378c-3.335 1.804-3.987 4.145-4.247 5.621.537-.278 1.24-.375 1.929-.311 1.804.167 3.226 1.648 3.226 3.489a3.5 3.5 0 0 1-3.5 3.5c-1.073 0-2.099-.49-2.748-1.179zm10 0C13.553 16.227 13 15 13 13.011c0-3.5 2.457-6.637 6.03-8.188l.893 1.378c-3.335 1.804-3.987 4.145-4.247 5.621.537-.278 1.24-.375 1.929-.311 1.804.167 3.226 1.648 3.226 3.489a3.5 3.5 0 0 1-3.5 3.5c-1.073 0-2.099-.49-2.748-1.179z"></path>
-                                  </svg>
-                                </span>
-
-                                {vision.vision}
-
-                                {/* Inline Closing Quote */}
-                                <span
-                                  className="inline-block align-bottom"
-                                  style={{
-                                    color: 'rgb(0 138 225 / 0.4)',
-                                    width: isMobile ? '0.75rem' : '2rem',
-                                    height: isMobile ? '0.8rem' : '1rem',
-                                    marginLeft: isMobile ? '0.25rem' : '0.375rem',
-                                    marginBottom: isMobile ? '-0.125rem' : '-0.25rem',
-                                  }}
-                                >
-                                  <svg viewBox="0 0 24 24" fill="currentColor" className="w-full h-full">
-                                    <path d="M19.417 6.679C20.447 7.773 21 9 21 10.989c0 3.5-2.457 6.637-6.03 8.188l-.893-1.378c3.335-1.804 3.987-4.145 4.247-5.621-.537.278-1.24.375-1.929.311-1.804-.167-3.226-1.648-3.226-3.489a3.5 3.5 0 0 1 3.5-3.5c1.073 0 2.099.49 2.748 1.179zm-10 0C10.447 7.773 11 9 11 10.989c0 3.5-2.457 6.637-6.03 8.188l-.893-1.378c3.335-1.804 3.987-4.145 4.247-5.621-.537.278-1.24.375-1.929.311C4.591 12.322 3.17 10.841 3.17 9a3.5 3.5 0 0 1 3.5-3.5c1.073 0 2.099.49 2.748 1.179z"></path>
-                                  </svg>
-                                </span>
-                              </div>
-                            </div>
-                          </div>
+              <div className="school-programs-grid">
+                {isLandingLoading
+                  ? Array.from({ length: 4 }).map((_, idx) => (
+                      <div key={`course-skeleton-${idx}`} className="clay-card school-program-tile animate-pulse" />
+                    ))
+                  : courses.map((course, idx) => (
+                      <motion.div
+                        key={course.id || idx}
+                        initial={{ opacity: 0, y: 14 }}
+                        whileInView={{ opacity: 1, y: 0 }}
+                        viewport={{ once: true }}
+                        transition={{ delay: idx * 0.05 }}
+                        className="clay-card clay-card-interactive school-program-tile"
+                      >
+                        <div className="clay-pill flex h-12 w-12 shrink-0 items-center justify-center" style={{ color: 'var(--brand-primary)' }}>
+                          <BookOpen className="h-5 w-5" />
                         </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Carousel dots — shown for both mobile & desktop when >1 vision */}
-                  {landingData.visions.length > 1 && (
-                    <>
-                      {/* Desktop only: arrow buttons */}
-                      {!isMobile && (
-                        <>
-                          <button
-                            onClick={() => setActiveVisionIndex(prev => prev === 0 ? landingData.visions.length - 1 : prev - 1)}
-                            className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-12 p-3 bg-white rounded-full shadow-lg border border-gray-100 text-teal-600 hover:text-teal-700 transition-all z-20"
-                          >
-                            <ChevronLeft className="w-6 h-6" />
-                          </button>
-                          <button
-                            onClick={() => setActiveVisionIndex(prev => prev === landingData.visions.length - 1 ? 0 : prev + 1)}
-                            className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-12 p-3 bg-white rounded-full shadow-lg border border-gray-100 text-teal-600 hover:text-teal-700 transition-all z-20"
-                          >
-                            <ChevronRight className="w-6 h-6" />
-                          </button>
-                        </>
-                      )}
-
-                      {/* Dot indicators — both mobile and desktop */}
-                      <div className="flex justify-center gap-2 bg-transparent">
-                        {landingData.visions.map((_, idx) => (
-                          <button
-                            key={idx}
-                            onClick={() => {
-                              setActiveVisionIndex(idx);
-                              // On mobile, programmatically scroll to the tapped dot's slide
-                              if (isMobile && visionScrollRef.current) {
-                                visionScrollRef.current.scrollTo({ left: idx * visionScrollRef.current.clientWidth, behavior: 'smooth' });
-                              }
-                            }}
-                            className={`h-2 rounded-full transition-all ${activeVisionIndex === idx ? 'bg-teal-600 w-8' : 'bg-gray-300 w-2'
-                              }`}
-                          />
-                        ))}
-                      </div>
-                    </>
-                  )}
-                </>
-              ) : (
-                <div className="bg-gradient-to-br from-teal-50 to-cyan-50 overflow-hidden shadow-xl border border-white rounded-2xl h-[240px] md:h-[350px] animate-pulse flex items-center justify-center">
-                  <p className="text-gray-500 italic animate-none">No vision entries added yet.</p>
-                </div>
-              )}
+                        <h3 className="text-base font-bold leading-snug sm:text-lg">{course.name}</h3>
+                      </motion.div>
+                    ))}
+              </div>
             </div>
           </div>
         </section>
 
-        <section className="dark-mask-hero py-8 bg-gradient-to-r from-teal-600 via-cyan-600 to-blue-500" style={isMobile ? { paddingTop: '1.5rem', paddingBottom: '1.5rem' } : undefined}>
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="text-center mb-4 md:mb-6" style={isMobile ? { marginBottom: '0.75rem' } : undefined}>
-              <h2 className="text-2xl md:text-4xl font-bold text-white">{isMobile ? 'Admissions Open' : 'Admissions Open'}</h2>
-            </div>
+        {/* Expert Faculty */}
+        <section id="faculty" className="school-section">
+          <div className="school-container">
+            <div className="mb-8 flex flex-col items-center justify-between gap-4 text-center sm:flex-row sm:text-left">
+              <div>
+                <h2 className="text-2xl font-extrabold sm:text-4xl">
+                  Our <span style={{ color: 'var(--brand-accent)' }}>Faculty</span>
+                </h2>
+                <p className="mt-1 text-xs opacity-75 sm:text-base">Dedicated educators guiding every student</p>
+              </div>
 
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6" style={isMobile ? { gap: '0.75rem' } : undefined}>
-              {isLandingLoading
-                ? Array.from({ length: 8 }).map((_, idx) => (
-                    <div
-                      key={`course-skeleton-${idx}`}
-                      className="bg-white rounded-xl p-4 md:p-6 text-center shadow-lg animate-pulse"
-                      style={isMobile ? { padding: '0.625rem' } : undefined}
-                    >
-                      <div className="w-6 h-6 md:w-5 md:h-5 bg-teal-100 rounded mx-auto mb-2 md:mb-3" style={isMobile ? { width: '1rem', height: '1rem', marginBottom: '0.25rem' } : undefined} />
-                      <div className="h-4 md:h-5 bg-teal-100 rounded w-3/4 mx-auto" />
-                    </div>
-                  ))
-                : courses.map((course, idx) => (
-                    <div
-                      key={course.id || idx}
-                      className="bg-white rounded-xl p-4 md:p-6 text-center shadow-lg"
-                      style={isMobile ? { padding: '0.625rem' } : undefined}
-                    >
-                      <BookOpen className="w-6 h-6 md:w-5 md:h-5 text-teal-600 mx-auto mb-2 md:mb-3" style={isMobile ? { width: '1rem', height: '1rem', marginBottom: '0.25rem' } : undefined} />
-                      <h3 className="font-bold text-gray-900 text-base md:text-xl leading-tight" style={isMobile ? { fontSize: '0.875rem', lineHeight: '1.4' } : undefined}>{course.name}</h3>
-                    </div>
-                  ))}
-            </div>
-          </div>
-        </section>
-
-        <section className="py-8 bg-white">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="text-center mb-6">
-              <h2 className="text-2xl md:text-4xl font-bold mb-2">
-                <span className="bg-gradient-to-r from-teal-600 to-cyan-600 bg-clip-text text-transparent">
-                  Our Expert Faculty
-                </span>
-              </h2>
-              <p className="text-sm md:text-lg text-gray-600">Learn from the Best in the Field</p>
-            </div>
-
-            <div className="relative max-w-7xl mx-auto">
               {shouldPaginateFaculty && (
-                <>
+                <div className="flex items-center gap-2">
                   <button
+                    type="button"
                     onClick={prevFaculty}
-                    className="hidden md:flex absolute left-0 top-1/2 -translate-y-1/2 -translate-x-4 lg:-translate-x-12 z-10 w-12 h-12 bg-white rounded-full shadow-lg items-center justify-center hover:bg-gray-50 transition"
+                    aria-label="Previous faculty"
+                    className="clay-pill flex h-10 w-10 items-center justify-center transition hover:scale-105"
                   >
-                    <ChevronLeft className="w-6 h-6 text-teal-600" />
+                    <ChevronLeft className="h-5 w-5" />
                   </button>
-
                   <button
+                    type="button"
                     onClick={nextFaculty}
-                    className="hidden md:flex absolute right-0 top-1/2 -translate-y-1/2 translate-x-4 lg:translate-x-12 z-10 w-12 h-12 bg-white rounded-full shadow-lg items-center justify-center hover:bg-gray-50 transition"
+                    aria-label="Next faculty"
+                    className="clay-pill flex h-10 w-10 items-center justify-center transition hover:scale-105"
                   >
-                    <ChevronRight className="w-6 h-6 text-teal-600" />
+                    <ChevronRight className="h-5 w-5" />
                   </button>
-                </>
+                </div>
               )}
+            </div>
 
-              {/* Unified Viewports Carousel - Faculty */}
-              {isLandingLoading ? (
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 w-full px-2 pb-8">
-                  {Array.from({ length: Math.max(2, facultyItemsPerView) }).map((_, idx) => (
-                    <div key={`faculty-skeleton-${idx}`} className="bg-gradient-to-br from-teal-50 to-cyan-50 rounded-2xl overflow-hidden shadow-lg animate-pulse">
-                      <div className="aspect-square bg-teal-100" />
-                      <div className="p-3 md:p-6 space-y-2">
-                        <div className="h-4 bg-teal-100 rounded w-2/3" />
-                        <div className="h-3 bg-teal-100 rounded w-1/2" />
-                        <div className="h-3 bg-teal-100 rounded w-3/4" />
+            {isLandingLoading ? (
+              <div className="school-cards-grid-4">
+                {Array.from({ length: Math.max(2, facultyItemsPerView) }).map((_, idx) => (
+                  <div key={`faculty-skeleton-${idx}`} className="clay-card h-72 animate-pulse" />
+                ))}
+              </div>
+            ) : faculty.length > 0 ? (
+              !shouldPaginateFaculty ? (
+                <div className="school-cards-grid-4">
+                  {faculty.map((member, idx) => (
+                    <div key={`${member.name}-${idx}`} className="clay-card clay-card-interactive school-person-card">
+                      <div className="school-person-photo">
+                        <img src={member.image} alt={member.name} className="h-full w-full object-cover object-top" />
+                      </div>
+                      <div className="school-person-body">
+                        <h3 className="text-base font-bold sm:text-lg">{member.name}</h3>
+                        <p className="text-xs font-semibold sm:text-sm" style={{ color: 'var(--brand-accent)' }}>{member.subject}</p>
+                        <p className="text-xs opacity-75">{member.designation}</p>
+                        <div className="mt-auto flex items-center gap-2 pt-3 text-xs font-medium opacity-80">
+                          <Award className="h-4 w-4 shrink-0" style={{ color: 'var(--brand-accent)' }} />
+                          <span className="truncate">{member.experience}</span>
+                        </div>
                       </div>
                     </div>
                   ))}
                 </div>
-              ) : faculty.length > 0 && (
-                <div className="overflow-hidden w-full px-2 pb-8">
+              ) : (
+                <div className="overflow-hidden p-3">
                   <div
-                    className="flex"
+                    className="flex transition-transform duration-500 ease-out"
                     style={{
-                      transition: 'transform 0.5s linear',
                       width: `${(faculty.length / facultyItemsPerView) * 100}%`,
-                      transform: `translateX(-${currentFaculty * (100 / faculty.length)}%)`
+                      transform: `translateX(-${currentFaculty * (100 / faculty.length)}%)`,
                     }}
                   >
                     {faculty.map((member, idx) => (
-                      <div key={`${member.name}-${idx}`} className="px-2 md:px-3 lg:px-4" style={{ width: `${100 / faculty.length}%` }}>
-                        <div className="dark-mask-soft bg-gradient-to-br from-teal-50 to-cyan-50 rounded-2xl overflow-hidden shadow-lg hover:shadow-xl transition flex flex-col h-full bg-white">
-                          <div className="aspect-square bg-gradient-to-br from-teal-200 to-cyan-200 overflow-hidden shrink-0">
-                            <img
-                              src={member.image}
-                              alt={member.name}
-                              className="w-full h-full object-cover"
-                            />
+                      <div
+                        key={`${member.name}-${idx}`}
+                        className="px-3"
+                        style={{ width: `${100 / faculty.length}%` }}
+                      >
+                        <div className="clay-card clay-card-interactive school-person-card">
+                          <div className="school-person-photo">
+                            <img src={member.image} alt={member.name} className="h-full w-full object-cover object-top" />
                           </div>
-                          <div className="p-3 md:p-6 flex-grow flex flex-col justify-center text-center md:text-left">
-                            <h3 className="text-sm md:text-xl font-bold text-gray-900 mb-0.5 md:mb-1">{member.name}</h3>
-                            <p className="text-teal-600 text-xs md:text-base font-semibold mb-1 md:mb-2">{member.subject}</p>
-                            <p className="text-xs md:text-sm text-gray-600 mb-1 md:mb-2">{member.designation}</p>
-                            <div className="flex items-center gap-1 md:gap-2 text-xs md:text-sm text-gray-700 mt-auto justify-center md:justify-start">
-                              <Award className="w-3 h-3 md:w-4 md:h-4 text-cyan-600 shrink-0" />
+                          <div className="school-person-body">
+                            <h3 className="text-base font-bold sm:text-lg">{member.name}</h3>
+                            <p className="text-xs font-semibold sm:text-sm" style={{ color: 'var(--brand-accent)' }}>{member.subject}</p>
+                            <p className="text-xs opacity-75">{member.designation}</p>
+                            <div className="mt-auto flex items-center gap-2 pt-3 text-xs font-medium opacity-80">
+                              <Award className="h-4 w-4 shrink-0" style={{ color: 'var(--brand-accent)' }} />
                               <span className="truncate">{member.experience}</span>
                             </div>
                           </div>
@@ -642,233 +593,222 @@ export function GetStarted({ onGetStarted, isNewUser, userName, landingData, isL
                     ))}
                   </div>
                 </div>
-              )}
-
-              {/* Pagination Dots */}
-              {shouldPaginateFaculty && (
-                <div className="flex justify-center gap-2">
-                  {Array.from({ length: Math.max(1, faculty.length - facultyItemsPerView + 1) }).map((_, idx) => (
-                    <button
-                      key={idx}
-                      onClick={() => setCurrentFaculty(idx)}
-                      className={`h-2 rounded-full ${currentFaculty === idx ? 'w-8 bg-teal-600' : 'w-2 bg-gray-300'
-                        }`}
-                      style={{ transition: 'all 0.5s linear' }}
-                    />
-                  ))}
-                </div>
-              )}
-            </div>
+              )
+            ) : (
+              <div className="clay-card p-8 text-center">
+                <p className="text-sm italic opacity-70">Faculty profiles will appear here once added by the school admin.</p>
+              </div>
+            )}
           </div>
         </section>
 
-        <section className="dark-mask-soft py-8 bg-gradient-to-br from-teal-50 to-cyan-50">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="text-center mb-6">
-              <h2 className="text-2xl md:text-4xl font-bold mb-2">
-                <span className="bg-gradient-to-r from-teal-600 to-cyan-600 bg-clip-text text-transparent">
-                  Our Achievers
-                </span>
-              </h2>
-              <p className="text-sm md:text-lg text-gray-600">Success Stories from UJAAS</p>
-            </div>
+        {/* Achievers Showcase */}
+        <section id="achievers" className="school-section">
+          <div className="school-container">
+            <div className="mb-8 flex flex-col items-center justify-between gap-4 text-center sm:flex-row sm:text-left">
+              <div>
+                <h2 className="text-2xl font-extrabold sm:text-4xl">
+                  Student <span style={{ color: 'var(--brand-accent)' }}>Achievers</span>
+                </h2>
+                <p className="mt-1 text-xs opacity-75 sm:text-base">Celebrating academic excellence &amp; milestones</p>
+              </div>
 
-            <div className="relative max-w-4xl mx-auto">
               {shouldPaginateAchievers && (
-                <>
+                <div className="flex items-center gap-2">
                   <button
+                    type="button"
                     onClick={prevAchiever}
-                    className="hidden md:flex absolute left-0 top-1/2 -translate-y-1/2 -translate-x-4 lg:-translate-x-12 z-10 w-12 h-12 bg-white rounded-full shadow-lg items-center justify-center hover:bg-gray-50 transition"
+                    aria-label="Previous achiever"
+                    className="clay-pill flex h-10 w-10 items-center justify-center transition hover:scale-105"
                   >
-                    <ChevronLeft className="w-6 h-6 text-teal-600" />
+                    <ChevronLeft className="h-5 w-5" />
                   </button>
-
                   <button
+                    type="button"
                     onClick={nextAchiever}
-                    className="hidden md:flex absolute right-0 top-1/2 -translate-y-1/2 translate-x-4 lg:translate-x-12 z-10 w-12 h-12 bg-white rounded-full shadow-lg items-center justify-center hover:bg-gray-50 transition"
+                    aria-label="Next achiever"
+                    className="clay-pill flex h-10 w-10 items-center justify-center transition hover:scale-105"
                   >
-                    <ChevronRight className="w-6 h-6 text-teal-600" />
+                    <ChevronRight className="h-5 w-5" />
                   </button>
-                </>
+                </div>
               )}
+            </div>
 
-              {isLandingLoading ? (
-                <div className="grid grid-cols-2 md:grid-cols-3 gap-4 w-full px-2 pb-8">
-                  {Array.from({ length: Math.max(2, achieversItemsPerView) }).map((_, idx) => (
-                    <div key={`achiever-skeleton-${idx}`} className="bg-white rounded-2xl shadow-xl overflow-hidden animate-pulse">
-                      <div className="aspect-square bg-teal-100" />
-                      <div className="p-3 md:p-5 space-y-2">
-                        <div className="h-4 bg-teal-100 rounded w-2/3" />
-                        <div className="h-3 bg-teal-100 rounded w-1/2" />
+            {isLandingLoading ? (
+              <div className="school-cards-grid-3">
+                {Array.from({ length: Math.max(2, achieversItemsPerView) }).map((_, idx) => (
+                  <div key={`achiever-skeleton-${idx}`} className="clay-card h-72 animate-pulse" />
+                ))}
+              </div>
+            ) : achievers.length > 0 ? (
+              !shouldPaginateAchievers ? (
+                <div className="school-cards-grid-3">
+                  {achievers.map((achiever, idx) => (
+                    <div key={`${achiever.name}-${idx}`} className="clay-card clay-card-interactive school-person-card">
+                      <div className="school-person-photo">
+                        <img src={achiever.image} alt={achiever.name} className="h-full w-full object-cover object-top" />
+                      </div>
+                      <div className="school-person-body">
+                        <h3 className="text-base font-bold sm:text-lg">{achiever.name}</h3>
+                        <p className="text-xs font-semibold sm:text-sm" style={{ color: 'var(--brand-accent)' }}>{achiever.achievement}</p>
+                        {achiever.year?.trim() ? (
+                          <div className="mt-auto flex items-center gap-2 pt-3 text-xs font-semibold opacity-75">
+                            <Calendar className="h-4 w-4 shrink-0" />
+                            <span>Batch / Year: {achiever.year}</span>
+                          </div>
+                        ) : null}
                       </div>
                     </div>
                   ))}
                 </div>
-              ) : achievers.length > 0 ? (
-                <>
-                  {/* Unified Viewports Carousel - Achievers */}
-                  {achievers.length > 0 && (
-                    <div className="overflow-hidden w-full px-2 pb-8">
-                      <div
-                        className="flex"
-                        style={{
-                          transition: 'transform 0.5s linear',
-                          width: `${(achievers.length / achieversItemsPerView) * 100}%`,
-                          transform: `translateX(-${currentAchiever * (100 / achievers.length)}%)`
-                        }}
-                      >
-                        {achievers.map((achiever, idx) => (
-                          <div key={`${achiever.name}-${idx}`} className="px-2 md:px-3" style={{ width: `${100 / achievers.length}%` }}>
-                            <div className="bg-white rounded-2xl shadow-xl overflow-hidden flex flex-col h-full bg-white">
-                              <div className="aspect-square bg-gradient-to-br from-teal-200 to-cyan-200 shrink-0">
-                                <img
-                                  src={achiever.image}
-                                  alt={achiever.name}
-                                  className="w-full h-full object-cover"
-                                />
-                              </div>
-                              <div className="p-3 md:p-5 flex-grow flex flex-col justify-center text-center md:text-left">
-                                <h3 className="text-sm md:text-xl font-bold text-gray-900 mb-0.5 md:mb-1">{achiever.name}</h3>
-                                <p className="text-teal-600 text-xs md:text-base font-semibold mb-1 md:mb-2">{achiever.achievement}</p>
-                                {achiever.year?.trim() ? (
-                                  <div className="inline-flex items-center gap-1 md:gap-2 text-xs md:text-base font-bold text-cyan-600 mt-auto justify-center md:justify-start">
-                                    <Calendar className="w-3 h-3 md:w-5 md:h-5 shrink-0" />
-                                    <span className="truncate">Year: {achiever.year}</span>
-                                  </div>
-                                ) : null}
-                              </div>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {shouldPaginateAchievers && (
-                    <div className="flex justify-center gap-2">
-                      {Array.from({ length: Math.max(1, achievers.length - achieversItemsPerView + 1) }).map((_, idx) => (
-                        <button
-                          key={idx}
-                          onClick={() => setCurrentAchiever(idx)}
-                          className={`h-2 rounded-full ${currentAchiever === idx ? 'w-8 bg-teal-600' : 'w-2 bg-gray-300'
-                            }`}
-                          style={{ transition: 'all 0.5s linear' }}
-                        />
-                      ))}
-                    </div>
-                  )}
-                </>
               ) : (
-                <div className="text-center py-8 bg-white rounded-2xl shadow-xl">
-                  <p className="text-gray-500 italic">No achievers added yet.</p>
+                <div className="overflow-hidden p-3">
+                  <div
+                    className="flex transition-transform duration-500 ease-out"
+                    style={{
+                      width: `${(achievers.length / achieversItemsPerView) * 100}%`,
+                      transform: `translateX(-${currentAchiever * (100 / achievers.length)}%)`,
+                    }}
+                  >
+                    {achievers.map((achiever, idx) => (
+                      <div
+                        key={`${achiever.name}-${idx}`}
+                        className="px-3"
+                        style={{ width: `${100 / achievers.length}%` }}
+                      >
+                        <div className="clay-card clay-card-interactive school-person-card">
+                          <div className="school-person-photo">
+                            <img src={achiever.image} alt={achiever.name} className="h-full w-full object-cover object-top" />
+                          </div>
+                          <div className="school-person-body">
+                            <h3 className="text-base font-bold sm:text-lg">{achiever.name}</h3>
+                            <p className="text-xs font-semibold sm:text-sm" style={{ color: 'var(--brand-accent)' }}>{achiever.achievement}</p>
+                            {achiever.year?.trim() ? (
+                              <div className="mt-auto flex items-center gap-2 pt-3 text-xs font-semibold opacity-75">
+                                <Calendar className="h-4 w-4 shrink-0" />
+                                <span>Batch / Year: {achiever.year}</span>
+                              </div>
+                            ) : null}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
                 </div>
-              )}
-            </div>
+              )
+            ) : (
+              <div className="clay-card p-8 text-center">
+                <p className="text-sm italic opacity-70">No achievers added yet.</p>
+              </div>
+            )}
           </div>
         </section>
 
-        <section className="py-8 bg-white">
-          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="text-center mb-6">
-              <h2 className="text-2xl md:text-4xl font-bold mb-2">
-                <span className="bg-gradient-to-r from-teal-600 to-cyan-600 bg-clip-text text-transparent">
-                  Register Your Interest
-                </span>
-              </h2>
-              <p className="text-sm md:text-lg text-gray-600">Fill the form below and we'll contact you soon</p>
-            </div>
-
-            <form onSubmit={handleSubmit} className="dark-mask-soft bg-gradient-to-br from-teal-50 to-cyan-50 rounded-2xl p-4 md:p-8 shadow-lg">
-              <div className="grid grid-cols-2 gap-3 md:gap-6">
-                <div>
-                  <label className="block text-xs md:text-sm font-semibold text-gray-700 mb-1 md:mb-2">
-                    Full Name *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.name}
-                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    className="w-full px-2.5 py-2 md:px-4 md:py-3 text-sm md:text-base border-2 border-gray-200 rounded-lg md:rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent bg-white"
-                    placeholder="Enter your name"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs md:text-sm font-semibold text-gray-700 mb-1 md:mb-2">
-                    Email Address *
-                  </label>
-                  <input
-                    type="email"
-                    required
-                    value={formData.email}
-                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    className="w-full px-2.5 py-2 md:px-4 md:py-3 text-sm md:text-base border-2 border-gray-200 rounded-lg md:rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent bg-white"
-                    placeholder="your@email.com"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs md:text-sm font-semibold text-gray-700 mb-1 md:mb-2">
-                    Phone Number *
-                  </label>
-                  <input
-                    type="tel"
-                    required
-                    value={formData.phone}
-                    onChange={(e) => setFormData({ ...formData, phone: formatIndianMobileInput(e.target.value) })}
-                    className="w-full px-2.5 py-2 md:px-4 md:py-3 text-sm md:text-base border-2 border-gray-200 rounded-lg md:rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent bg-white"
-                    placeholder="+91 98765 43210"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs md:text-sm font-semibold text-gray-700 mb-1 md:mb-2">
-                    Course Interested In *
-                  </label>
-                  <select
-                    required
-                    value={formData.courseId}
-                    onChange={(e) => setFormData({ ...formData, courseId: e.target.value })}
-                    className="w-full px-2.5 py-2 md:px-4 md:py-3 text-sm md:text-base border-2 border-gray-200 rounded-lg md:rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent bg-white"
-                  >
-                    <option value="">Select a course</option>
-                    {courses.map((course) => (
-                      <option key={course.id} value={course.id}>{course.name}</option>
-                    ))}
-                  </select>
-                </div>
+        {/* Admission Inquiry Form */}
+        <section ref={inquiryRef} id="inquiry" className="school-section pb-16">
+          <div className="school-container-narrow">
+            <motion.div
+              initial={{ opacity: 0, y: 18 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              className="clay-card-tinted school-hero-card"
+            >
+              <div className="mb-6 text-center">
+                <h2 className="text-2xl font-extrabold sm:text-4xl">
+                  Get in <span style={{ color: 'var(--brand-accent)' }}>Touch</span>
+                </h2>
+                <p className="mt-2 text-xs opacity-75 sm:text-base">
+                  Share your details and our admissions office will reach out shortly
+                </p>
               </div>
 
-              <div className="mt-3 md:mt-6">
-                <label className="block text-xs md:text-sm font-semibold text-gray-700 mb-1 md:mb-2">
-                  Message (Optional)
-                </label>
-                <textarea
-                  value={formData.message}
-                  onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                  rows={isMobile ? 3 : 4}
-                  className="w-full px-2.5 py-2 md:px-4 md:py-3 text-sm md:text-base border-2 border-gray-200 rounded-lg md:rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent bg-white"
-                  placeholder="Tell us more about your requirements..."
-                />
-              </div>
+              {submittedNotice && (
+                <div className="mb-5 flex items-center gap-2.5 rounded-2xl border border-emerald-400/50 bg-emerald-500/12 px-4 py-3 text-sm font-semibold text-emerald-700">
+                  <CheckCircle2 className="h-5 w-5 shrink-0" />
+                  <span>Thank you! Your enquiry has been registered. Our admissions desk will contact you soon.</span>
+                </div>
+              )}
 
-              <div className="mt-3 md:mt-6">
+              <form onSubmit={handleSubmit} className="space-y-5">
+                <div className="school-form-grid">
+                  <div className="text-left">
+                    <label className="mb-1.5 block text-xs font-bold sm:text-sm">Student / Parent Name *</label>
+                    <input
+                      type="text"
+                      required
+                      value={formData.name}
+                      onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                      className="clay-input clay-input-field"
+                      placeholder="Enter full name"
+                    />
+                  </div>
+
+                  <div className="text-left">
+                    <label className="mb-1.5 block text-xs font-bold sm:text-sm">Email Address *</label>
+                    <input
+                      type="email"
+                      required
+                      value={formData.email}
+                      onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                      className="clay-input clay-input-field"
+                      placeholder="name@example.com"
+                    />
+                  </div>
+
+                  <div className="text-left">
+                    <label className="mb-1.5 block text-xs font-bold sm:text-sm">Phone Number *</label>
+                    <input
+                      type="tel"
+                      required
+                      value={formData.phone}
+                      onChange={(e) => setFormData({ ...formData, phone: formatIndianMobileInput(e.target.value) })}
+                      className="clay-input clay-input-field"
+                      placeholder="+91 98765 43210"
+                    />
+                  </div>
+
+                  <div className="text-left">
+                    <label className="mb-1.5 block text-xs font-bold sm:text-sm">Program / Class Interested In *</label>
+                    <select
+                      required
+                      value={formData.courseId}
+                      onChange={(e) => setFormData({ ...formData, courseId: e.target.value })}
+                      className="clay-input clay-input-field"
+                    >
+                      <option value="">Select a class or program</option>
+                      {courses.map((course) => (
+                        <option key={course.id} value={course.id}>{course.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="text-left">
+                  <label className="mb-1.5 block text-xs font-bold sm:text-sm">Message (Optional)</label>
+                  <textarea
+                    value={formData.message}
+                    onChange={(e) => setFormData({ ...formData, message: e.target.value })}
+                    rows={isMobile ? 3 : 4}
+                    className="clay-input clay-input-field"
+                    placeholder="Questions about admissions, grade level, or campus tour..."
+                  />
+                </div>
+
                 <button
                   type="submit"
-                  className="w-full bg-gradient-to-r from-teal-600 to-cyan-600 text-white py-3 md:py-4 rounded-xl font-bold shadow-lg hover:shadow-xl transition inline-flex items-center justify-center gap-2"
+                  className="ref-pill-btn-solid inline-flex w-full items-center justify-center gap-2 py-3.5 text-sm font-bold sm:text-base"
                 >
-                  <Send className="w-5 h-5" />
-                  Submit Interest
+                  <Send className="h-4 w-4 shrink-0" />
+                  <span>Submit Enquiry</span>
                 </button>
-              </div>
-            </form>
-
+              </form>
+            </motion.div>
           </div>
         </section>
+      </main>
 
-      </div>
-      <Footer />
+      <Footer schoolBranding={schoolBranding} />
     </div>
   );
 }

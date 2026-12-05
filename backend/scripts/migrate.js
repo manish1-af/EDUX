@@ -17,10 +17,13 @@ if (!connectionString) {
   process.exit(1);
 }
 
+const isLocalDb = /localhost|127\.0\.0\.1/i.test(connectionString);
+const useSsl = process.env.DB_SSL === "true" || (!isLocalDb && process.env.DB_SSL !== "false");
+
 async function run() {
   const pool = new Pool({
     connectionString,
-    ssl: { rejectUnauthorized: false }
+    ...(useSsl ? { ssl: { rejectUnauthorized: false } } : { ssl: false })
   });
 
   const client = await pool.connect();

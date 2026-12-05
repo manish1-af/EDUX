@@ -37,18 +37,25 @@ export async function isTokenBlacklisted(jti) {
     return result.rowCount > 0;
 }
 
-export async function issueAuthTokens({ userId, role, res, familyId = crypto.randomUUID() }) {
+export async function issueAuthTokens({ userId, role, schoolId = null, res, familyId = crypto.randomUUID() }) {
     const accessJti = crypto.randomUUID();
     const refreshJti = crypto.randomUUID();
 
+    const accessPayload = { sub: userId, role, type: "access", jti: accessJti };
+    const refreshPayload = { sub: userId, role, type: "refresh", jti: refreshJti, fid: familyId };
+    if (schoolId) {
+        accessPayload.schoolId = schoolId;
+        refreshPayload.schoolId = schoolId;
+    }
+
     const accessToken = signJwt(
-        { sub: userId, role, type: "access", jti: accessJti },
+        accessPayload,
         jwtSecret,
         accessTtlSeconds
     );
 
     const refreshToken = signJwt(
-        { sub: userId, role, type: "refresh", jti: refreshJti, fid: familyId },
+        refreshPayload,
         jwtSecret,
         refreshTtlSeconds
     );

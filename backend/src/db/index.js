@@ -6,10 +6,13 @@ import { databaseUrl } from "../config/index.js";
 // connectivity issues that can surface as database login 500s on Windows.
 dns.setDefaultResultOrder("ipv4first");
 
+const isLocalDb = !databaseUrl || /localhost|127\.0\.0\.1/i.test(databaseUrl);
+const useSsl = process.env.DB_SSL === "true" || (!isLocalDb && process.env.DB_SSL !== "false");
+
 export const pool = new Pool({
     connectionString: databaseUrl,
     family: 4,
-    ssl: { rejectUnauthorized: false },
+    ...(useSsl ? { ssl: { rejectUnauthorized: false } } : { ssl: false }),
     connectionTimeoutMillis: 10000,
     idleTimeoutMillis: 30000,
     max: 5,

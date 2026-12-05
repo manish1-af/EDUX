@@ -1,4 +1,4 @@
-import { API_BASE_URL } from "./base";
+import { API_BASE_URL, getSchoolSlug } from "./base";
 
 export interface StudentDetails {
   rollNumber: string;
@@ -92,6 +92,7 @@ async function runRequest(path: string, options: RequestInit = {}): Promise<Resp
     cache: "no-store",
     headers: {
       "Content-Type": "application/json",
+      "X-School-Slug": getSchoolSlug(),
       ...getAuthHeaders(),
       ...(options.headers || {}),
     },

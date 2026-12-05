@@ -48,9 +48,15 @@ export async function login(req, res) {
         }
 
         const user = await fetchUserProfileById(dbUser.id);
-        const { accessToken } = await issueAuthTokens({ userId: dbUser.id, role: dbUser.role, res });
+        const effectiveSchoolId = user?.schoolId || req.schoolId || null;
+        const { accessToken } = await issueAuthTokens({
+            userId: dbUser.id,
+            role: dbUser.role,
+            schoolId: effectiveSchoolId,
+            res,
+        });
 
-        return res.status(200).json({ token: accessToken, user });
+        return res.status(200).json({ token: accessToken, user, schoolId: effectiveSchoolId });
     } catch (error) {
         console.error("login failed:", error.stack || error.message);
         return res.status(500).json({ message: "login failed", error: error.message });
@@ -71,6 +77,8 @@ export async function me(req, res) {
             id: user.id,
             name: user.name,
             role: user.role,
+            schoolId: req.user?.schoolId || req.schoolId || null,
+            schoolSlug: req.schoolSlug || "ujaas",
             loginId: user.loginId ?? null,
             email: derivedEmail,
         });
@@ -124,13 +132,20 @@ export async function refresh(req, res) {
 
         const accessJti = crypto.randomUUID();
         const nextRefreshJti = crypto.randomUUID();
+        const effectiveSchoolId = payload.schoolId || user?.schoolId || req.schoolId || null;
+        const accessPayload = { sub: payload.sub, role: user.role, type: "access", jti: accessJti };
+        const refreshPayload = { sub: payload.sub, role: user.role, type: "refresh", jti: nextRefreshJti, fid: payload.fid };
+        if (effectiveSchoolId) {
+            accessPayload.schoolId = effectiveSchoolId;
+            refreshPayload.schoolId = effectiveSchoolId;
+        }
         const accessToken = signJwt(
-            { sub: payload.sub, role: user.role, type: "access", jti: accessJti },
+            accessPayload,
             jwtSecret,
             accessTtlSeconds
         );
         const nextRefreshToken = signJwt(
-            { sub: payload.sub, role: user.role, type: "refresh", jti: nextRefreshJti, fid: payload.fid },
+            refreshPayload,
             jwtSecret,
             refreshTtlSeconds
         );

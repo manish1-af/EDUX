@@ -1,6 +1,15 @@
 import redis from '../utils/redisClient.js';
 
 /**
+ * Prefix a cache key with the resolved tenant slug so multi-tenant schools
+ * never read or invalidate each other's cached responses.
+ */
+export function tenantCacheKey(req, key) {
+  const slug = req?.schoolSlug || req?.tenant?.slug || "ujaas";
+  return `school:${slug}:${key}`;
+}
+
+/**
  * Middleware to check Redis cache. If miss, intercept res.json to cache the outgoing data.
  * @param {Function|string} keyGenerator - Function receiving (req) and returning a string key, or a static string key.
  * @param {number} ttlSeconds - Time to live in seconds.
@@ -14,7 +23,8 @@ export const checkCache = (keyGenerator, ttlSeconds = 3600) => {
     }
 
     // Determine the exact cache key
-    const key = typeof keyGenerator === 'function' ? keyGenerator(req) : keyGenerator;
+    const rawKey = typeof keyGenerator === 'function' ? keyGenerator(req) : keyGenerator;
+    const key = rawKey ? (rawKey.startsWith('school:') ? rawKey : tenantCacheKey(req, rawKey)) : null;
     
     if (!key) {
       return next();
@@ -73,7 +83,8 @@ export const invalidateCache = (patterns) => {
       }
 
       invalidated = true;
-      const resolvedPatterns = typeof patterns === 'function' ? patterns(req) : patterns;
+      const rawPatterns = typeof patterns === 'function' ? patterns(req) : patterns;
+      const resolvedPatterns = rawPatterns.map((p) => (p.startsWith('school:') ? p : tenantCacheKey(req, p)));
 
       try {
         const { flushPattern, invalidateKey } = await import('../utils/cacheInvalidator.js');

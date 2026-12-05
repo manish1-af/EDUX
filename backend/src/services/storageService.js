@@ -10,7 +10,7 @@ const STORAGE_PUBLIC_BASE_URL = process.env.STORAGE_PUBLIC_BASE_URL;
 
 const BUCKET_NAME = process.env.STORAGE_BUCKET_NAME;
 
-// Initialize the S3 Client (Supabase/Railway/any S3-compatible storage)
+// Initialize the S3 Client (any S3-compatible object storage)
 const s3Client = new S3Client({
   forcePathStyle: true,
   region: STORAGE_S3_REGION,
@@ -55,7 +55,7 @@ function extractObjectKeyFromStorageUrl(fileUrl, bucketName) {
 import sharp from 'sharp';
 
 /**
- * Uploads a profile picture to the Supabase S3 bucket.
+ * Uploads a profile picture to the S3-compatible object storage bucket.
  * Resizes and compresses the image using sharp.
  * 
  * @param {Buffer} fileBuffer - The binary file buffer from multer.
@@ -169,7 +169,7 @@ async function deleteFileFromStorageByUrl(fileUrl, bucketName) {
 }
 
 /**
- * Uploads a file buffer to the Supabase S3 bucket.
+ * Uploads a file buffer to the S3-compatible object storage bucket.
  * 
  * @param {Buffer} fileBuffer - The binary file buffer from multer.
  * @param {string} originalName - The original filename.
@@ -266,7 +266,7 @@ export async function uploadTimetableToStorage(fileBuffer, originalName, mimeTyp
 }
 
 /**
- * Deletes an image from the Supabase S3 bucket using its public URL.
+ * Deletes an image from the S3-compatible object storage bucket using its public URL.
  * 
  * @param {string} imageUrl - The full public URL of the image to delete.
  */
